@@ -53,7 +53,7 @@ const methodTemplates=[
   {title:"Połącz składniki spokojnie",text:"Wsyp większość mąki i mieszaj, aż nie będzie suchych miejsc. Dodaj sól, potem stopniowo resztę wody. <strong>Nie spiesz się</strong> — ciasto samo zacznie ją wchłaniać."},
   {title:"Wyrób, aż będzie sprężyste",text:"Wyrabiaj ręcznie 8–12 minut lub mikserem na niskiej prędkości. Gotowe ciasto jest gładkie i sprężyste. Celuj w temperaturę końcową około <strong>23–25°C</strong>."},
   {title:"Daj mu pierwszy odpoczynek",text:"Przykryj miskę i zostaw na <strong>20–30 minut</strong>. Ciasto się rozluźni, a gluten ułoży. Jeśli jest mocno klejące, zwilż dłonie zamiast dosypywać dużo mąki."},
-  {title:"Podziel i zaokrąglij",text:"Podziel ciasto na równe porcje. Podwijaj brzegi pod spód, aż powierzchnia kulki stanie się napięta. Odłóż do zamykanego pojemnika z miejscem na wzrost."},
+  {title:"Podziel i zaokrąglij",text:"Podziel ciasto na równe porcje. Podwijaj brzegi pod spód, aż powierzchnia kulki stanie się napięta. Ułóż kulki w zamkniętej kuwecie lub pojemniku, zostawiając im miejsce na wzrost."},
   {title:"Fermentuj, obserwuj, piecz",text:"Wstaw pojemnik do lodówki na zadany czas. Wyjmij kulki przed pieczeniem i poczekaj, aż będą napowietrzone i podatne na rozciąganie. Otwieraj od środka, zostawiając <strong>powietrze w brzegu</strong>."}
 ];
 const troubles=[
@@ -264,15 +264,15 @@ function updateChart(){
   const clock=date=>new Intl.DateTimeFormat("pl-PL",{hour:"2-digit",minute:"2-digit"}).format(date);
   $("schedule-hint").textContent=`Kulkowanie: ${formatMoment(plan.ballAt)}${plan.fridgeAt?` · lodówka: ${formatMoment(plan.fridgeAt)} · planowany koniec chłodzenia: ${formatMoment(plan.plannedTakeOutAt)}`:" · bez chłodzenia"}. Zmień czasy etapów, aby porównać różne scenariusze.`;
   if(plan.ballingTooLate||plan.chillTooLate){
-    $("schedule-summary").textContent=plan.ballingTooLate?"Okno użycia zaczyna się przed kulkowaniem. Skulkuj wcześniej lub skróć fermentację masy.":"Okno użycia zaczyna się przed chłodzeniem. Włóż kulki do lodówki wcześniej.";
+    $("schedule-summary").textContent=plan.ballingTooLate?"Szczyt wypada przed planowanym kulkowaniem. Skróć odpoczynek całej masy przed podziałem.":"Szczyt wypada przed planowanym chłodzeniem. Po kulkowaniu trzymaj kulki w zamkniętych kuwetach i wstaw je do lodówki wcześniej.";
   }else if(plan.fridgeAt){
     const takeOut=plan.openEnded?`od ${formatMoment(plan.takeOutAtMin)}`:formatWindow(plan.takeOutAtMin,plan.takeOutAtMax);
-    $("schedule-summary").textContent=`Twój plan: ${formatDuration(plan.bulkHours)} masy na blacie, ${formatDuration(plan.ballRoomHoursMin)} kulek na blacie, ${formatDuration(plan.plannedFridgeHours)} w lodówce i ${formatDuration(plan.plannedWarmupHours)} po wyjęciu. Model przewiduje szczyt ${windowText}; sugeruje wyjąć kulki ${takeOut}.`;
-  }else $("schedule-summary").textContent=`Bez lodówki: po kulkowaniu kulki leżą na blacie ${durationRange(plan.ballRoomHoursMin,plan.ballRoomHoursMax)}. Przewidywane okno użycia ${windowText}.`;
+    $("schedule-summary").textContent=`Twój plan: masa odpoczywa ${formatDuration(plan.bulkHours)} przed kulkowaniem; zamknięte kuwety stoją ${formatDuration(plan.ballRoomHoursMin)} na blacie, potem ${formatDuration(plan.plannedFridgeHours)} w lodówce i ${formatDuration(plan.plannedWarmupHours)} po wyjęciu. Model przewiduje szczyt ${windowText}; sugeruje wyjąć kulki ${takeOut}.`;
+  }else $("schedule-summary").textContent=`Bez chłodzenia: po odpoczynku i kulkowaniu zamknięte kuwety stoją na blacie. Model szacuje jeszcze ${durationRange(plan.ballRoomHoursMin,plan.ballRoomHoursMax)} do okna użycia ${windowText}.`;
 
   const items=[
-    `<div class="timeline-item"><b>MASA · BLAT</b><span>${formatDuration(plan.bulkHours)} · ${clock(plan.mixAt)} → ${clock(plan.ballAt)}</span></div>`,
-    `<div class="timeline-item"><b>KULKI · BLAT</b><span>${plan.fridgeAt?formatDuration(plan.ballRoomHoursMin):durationRange(plan.ballRoomHoursMin,plan.ballRoomHoursMax)}${plan.fridgeAt?` · do ${clock(plan.fridgeAt)}`:" · do użycia"}</span></div>`,
+    `<div class="timeline-item"><b>MASA PRZED KULKOWANIEM</b><span>${formatDuration(plan.bulkHours)} · ${clock(plan.mixAt)} → ${clock(plan.ballAt)}</span></div>`,
+    `<div class="timeline-item"><b>KULKI · ZAMKNIĘTE KUWETY</b><span>${plan.fridgeAt?formatDuration(plan.ballRoomHoursMin):durationRange(plan.ballRoomHoursMin,plan.ballRoomHoursMax)}${plan.fridgeAt?` · do ${clock(plan.fridgeAt)}`:" · do użycia"}</span></div>`,
     `<div class="timeline-item"><b>KULKI · LODÓWKA</b><span>${plan.fridgeAt?`plan ${formatDuration(plan.plannedFridgeHours)} · szczyt ${durationRange(plan.fridgeHoursMin,plan.fridgeHoursMax)} · ${fmt(state.coldTemp)}°C`:"bez chłodzenia"}</span></div>`,
     `<div class="timeline-item"><b>PO WYJĘCIU · BLAT</b><span>${plan.fridgeAt?`plan ${formatDuration(plan.plannedWarmupHours)} · szczyt ${durationRange(plan.warmupHoursMin,plan.warmupHoursMax)}`:"nie dotyczy"}</span></div>`,
     `<div class="timeline-item"><b>UŻYCIE · OKNO</b><span>${windowText}</span></div>`
@@ -331,14 +331,15 @@ function renderMethod(){
   if(state.hydration>=70&&leaven!=="fresh")items[0].text+=` Odłóż ok. ${grams(heldWater)} g wody dodawanej i dolej ją dopiero, gdy ciasto wchłonie wcześniejszą porcję.`;
   if(state.blendFlour){const blend=getFlour(state.blendFlour);items[1].text+=` W mieszance ${blend.name} chłonie wodę inaczej; dodawaj ją etapami i nie zakładaj, że siła W uśrednia się proporcjonalnie.`}
   if(state.oil>0)items[2].text+=` Oliwę dodaj na końcu, gdy ciasto będzie już połączone.`;
-  items[4].text=`Podziel ciasto na ${fmt(state.ballCount)} równe porcje po ${fmt(state.ballWeight)} g. Podwijaj brzegi pod spód, aż powierzchnia kulki stanie się napięta. Odłóż do zamykanego pojemnika z miejscem na wzrost.`;
+  items[3].text=plan.valid?`Przykryj masę i daj jej odpocząć na blacie przez ${formatDuration(plan.bulkHours)} przed kulkowaniem. To czas dla całej masy; po podziale fermentują już kulki.`:`Przykryj masę po wyrobieniu i pozwól jej odpocząć przed dzieleniem. Czas ustawisz w osi fermentacji.`;
+  items[4].text=`Podziel ciasto na ${fmt(state.ballCount)} równe porcje po ${fmt(state.ballWeight)} g. Podwijaj brzegi pod spód, aż powierzchnia kulki stanie się napięta. Ułóż kulki w zamkniętych kuwetach lub pojemnikach, zostawiając miejsce na wzrost.`;
   items[5].text=!plan.valid
-    ?`Przykryj ciasto i popraw kolejność godzin w osi czasu. Przed pieczeniem sprawdź, czy kulki są napowietrzone i podatne na rozciąganie. Otwieraj od środka, zostawiając <strong>powietrze w brzegu</strong>.`
+    ?`Ustaw czasy etapów w osi czasu. Po kulkowaniu kulki trzymaj w zamkniętych kuwetach. Przed pieczeniem sprawdź, czy są napowietrzone i podatne na rozciąganie. Otwieraj od środka, zostawiając <strong>powietrze w brzegu</strong>.`
     :plan.ballingTooLate
-      ?`Przewidywane okno użycia zaczyna się przed kulkowaniem. Skróć fermentację masy lub skulkuj wcześniej. Sprawdź sprężystość kulek przed pieczeniem.`
+      ?`Przewidywane okno użycia zaczyna się przed planowanym kulkowaniem. Skróć odpoczynek całej masy przed podziałem. Po uformowaniu trzymaj kulki w zamkniętych kuwetach i sprawdź ich sprężystość przed pieczeniem.`
     :plan.chillTooLate
-      ?`Przewidywane okno użycia zaczyna się przed chłodzeniem. Włóż kulki do lodówki wcześniej i obserwuj ich wzrost.`
-    :`Zostaw masę na blacie przez ${formatDuration(plan.bulkHours)} i skulkuj o ${formatMoment(plan.ballAt)}. ${plan.fridgeAt?`Po ${formatDuration(plan.ballRoomHoursMin)} na blacie wstaw kulki do lodówki o ${formatMoment(plan.fridgeAt)} (${fmt(state.coldTemp)}°C). Wyjmij je ${plan.openEnded?`od ${formatMoment(plan.takeOutAtMin)}`:formatWindow(plan.takeOutAtMin,plan.takeOutAtMax)}, ogrzej około ${formatDuration(plan.warmupHoursMin)} i użyj ${plan.openEnded?`od ${formatMoment(plan.readyAtMin)}`:formatWindow(plan.readyAtMin,plan.readyAtMax)}.`:`Po kulkowaniu trzymaj ciasto przykryte na blacie w ${fmt(state.roomTemp)}°C. Użyj w oknie ${plan.openEnded?`od ${formatMoment(plan.readyAtMin)}`:formatWindow(plan.readyAtMin,plan.readyAtMax)}.`} Przed pieczeniem oceń napowietrzenie i sprężystość. Otwieraj od środka, zostawiając <strong>powietrze w brzegu</strong>.`;
+      ?`Przewidywane okno użycia zaczyna się przed planowanym chłodzeniem. Kulki trzymaj w zamkniętych kuwetach i wstaw do lodówki wcześniej; obserwuj ich wzrost.`
+    :`Po odpoczynku masy skulkuj o ${formatMoment(plan.ballAt)}. Ułóż kulki w zamkniętych kuwetach. ${plan.fridgeAt?`Zostaw je na blacie przez ${formatDuration(plan.ballRoomHoursMin)}, potem wstaw do lodówki o ${formatMoment(plan.fridgeAt)} (${fmt(state.coldTemp)}°C). Wyjmij je ${plan.openEnded?`od ${formatMoment(plan.takeOutAtMin)}`:formatWindow(plan.takeOutAtMin,plan.takeOutAtMax)}, ogrzej około ${formatDuration(plan.warmupHoursMin)} i użyj ${plan.openEnded?`od ${formatMoment(plan.readyAtMin)}`:formatWindow(plan.readyAtMin,plan.readyAtMax)}.`:`Trzymaj kulki na blacie w ${fmt(state.roomTemp)}°C do przewidywanego okna użycia ${plan.openEnded?`od ${formatMoment(plan.readyAtMin)}`:formatWindow(plan.readyAtMin,plan.readyAtMax)}.`} Przed pieczeniem oceń napowietrzenie i sprężystość. Otwieraj od środka, zostawiając <strong>powietrze w brzegu</strong>.`;
   items[5].text+=` W domowym piekarniku dobrze nagrzej stal, kamień lub blachę i użyj najwyższej temperatury.`;
   $("method-steps").innerHTML=items.map((s,i)=>`<article class="step-card"><span class="step-number">${String(i+1).padStart(2,"0")}</span><div class="step-copy"><h3>${s.title}</h3><p>${s.text}</p></div></article>`).join("");
 }
@@ -358,7 +359,7 @@ function getRecipeText(){
   if(plan.fridgeAt)lines.push(`Do lodówki: ${formatMoment(plan.fridgeAt)}`,`Planowany czas w lodówce: ${formatDuration(plan.plannedFridgeHours)}`,`Planowany blat po wyjęciu: ${formatDuration(plan.plannedWarmupHours)}`);
   if(plan.valid){
     const durationRange=(min,max)=>Math.abs(max-min)<.15?formatDuration(min):`${formatDuration(min)}–${formatDuration(max)}`;
-    lines.push(`Masa na blacie: ${formatDuration(plan.bulkHours)}`);
+    lines.push(`Odpoczynek masy przed kulkowaniem: ${formatDuration(plan.bulkHours)}`);
     if(plan.fridgeAt)lines.push(`Kulki poza lodówką łącznie: ${durationRange(plan.outsideFridgeHoursMin,plan.outsideFridgeHoursMax)} (${formatDuration(plan.ballRoomHoursMin)} przed chłodzeniem + ${durationRange(plan.warmupHoursMin,plan.warmupHoursMax)} po wyjęciu)`,`Modelowany czas w lodówce do szczytu: ${durationRange(plan.fridgeHoursMin,plan.fridgeHoursMax)}`);
     else lines.push(`Kulki poza lodówką: ${durationRange(plan.ballRoomHoursMin,plan.ballRoomHoursMax)}`);
     lines.push(`Okno użycia: ${plan.openEnded?`od ${formatMoment(plan.readyAtMin)}`:formatWindow(plan.readyAtMin,plan.readyAtMax)}`);
