@@ -87,7 +87,7 @@ function readForm(){for(const id of inputIds)state[id]=parseLocalizedNumber($(id
 function setInputs(){$("flourSelect").value=state.flour;$("blendFlour").value=state.blendFlour;$("leavenSelect").value=state.leaven;for(const id of inputIds)$(id).value=decimalInputIds.includes(id)?formatLocalizedNumber(state[id]):state[id];for(const id of ["mixAt","ballAt","fridgeAt"])$(id).value=state[id]||""}
 function fmt(n,d=0){return new Intl.NumberFormat("pl-PL",{minimumFractionDigits:d,maximumFractionDigits:d}).format(n)}
 function grams(n){return n<1?fmt(n,2):fmt(Math.round(n))}
-function normalizeState(){state.ballCount=safeNumber("ballCount",1,30,4);state.ballWeight=safeNumber("ballWeight",100,600,250);state.hydration=safeNumber("hydration",45,90,62);state.salt=safeNumber("salt",1.5,4,2.8);state.oil=safeNumber("oil",0,10,0);state.sugar=safeNumber("sugar",0,8,0);state.blendPct=safeNumber("blendPct",0,60,0);state.leavenPct=safeNumber("leavenPct",.01,40,.07);state.coldTemp=safeNumber("coldTemp",1,12,4);state.roomTemp=safeNumber("roomTemp",16,30,21);for(const id of decimalInputIds)state[id]=Number(state[id].toFixed(2));if(!flours.some(f=>f.id===state.flour&&f.baseDough!==false&&!f.blendOnly))state.flour="caputo";if(!flours.some(f=>f.id===state.blendFlour&&f.baseDough!==false)||state.blendFlour===state.flour)state.blendFlour="";if(!state.blendFlour)state.blendPct=0}
+function normalizeState(){state.ballCount=Math.round(safeNumber("ballCount",1,500,4));state.ballWeight=Math.round(safeNumber("ballWeight",1,2000,250));state.hydration=safeNumber("hydration",45,90,62);state.salt=safeNumber("salt",1.5,4,2.8);state.oil=safeNumber("oil",0,10,0);state.sugar=safeNumber("sugar",0,8,0);state.blendPct=safeNumber("blendPct",0,60,0);state.leavenPct=safeNumber("leavenPct",.01,40,.07);state.coldTemp=safeNumber("coldTemp",1,12,4);state.roomTemp=safeNumber("roomTemp",16,30,21);for(const id of decimalInputIds)state[id]=Number(state[id].toFixed(2));if(!flours.some(f=>f.id===state.flour&&f.baseDough!==false&&!f.blendOnly))state.flour="caputo";if(!flours.some(f=>f.id===state.blendFlour&&f.baseDough!==false)||state.blendFlour===state.flour)state.blendFlour="";if(!state.blendFlour)state.blendPct=0}
 function tempRate(temp){return Math.pow(2,(temp-21)/10)}
 function yeastGramsPerLiter(data=calculateData()){
   if(state.leaven!=="fresh"&&state.leaven!=="dry")return null;
@@ -373,5 +373,6 @@ function init(){
   if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(()=>{});
 }
 init();
+
 
 
