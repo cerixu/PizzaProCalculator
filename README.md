@@ -25,11 +25,12 @@ Opublikuj repozytorium pod adresem HTTPS (na przykład przez GitHub Pages), otw�
 - Dawka świeżych drożdży jest porównana z szerokim zakresem AVPN w g/l wody; suche są przeliczane orientacyjnie 1:3 do świeżych.
 - Wykres pokazuje etapy procesu na osi czasu i orientacyjne okno użycia wyliczone z rodzaju mąki, temperatury oraz dawki zaczynu.
 - Mieszanka mąk liczona osobno; mąki bezglutenowe nie są oferowane jako samodzielna baza do ciasta pszennego.
-- Atlas mąk, filtry, instrukcja pracy z ciastem oraz podpowiedzi przy typowych problemach.
+- Atlas mąk, filtry, instrukcja pracy z ciastem oraz podpowiedzi przy typowych problemach; wśród kart mąk są Caputo Pizzeria / Blue, Saccorosso, Doppio Zero, A Metro, Aria i Nuvola Super.
 - Automatyczny zapis ustawień w pamięci lokalnej przeglądarki.
 - Instalowalna PWA z ikoną i pamięcią offline oraz układem dostosowanym do iPhone'a.
 
 Wartości W i okna czasu są przypisane do konkretnych produktów, gdy podaje je młyn. Przy znanym W bez czasu producenta kalkulator przyjmuje jawnie oznaczony punkt startowy; nie wyprowadza W z samego białka. Hydratacja i dawka zaczynu korygują tempo, a temperatura zmienia je wyraźniej. Okno użycia pozostaje szacunkiem — zwłaszcza przy zakwasie oraz mieszankach. Ostatecznie decydują specyfikacja z opakowania i obserwacja ciasta.
+
 
 
 
