@@ -391,6 +391,7 @@ function renderTroubles(){
 }
 function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2200)}
 function renderStageUndoButton(){const button=$("undo-stage-action");if(!button)return;const record=state.stageUndo;button.hidden=!record;if(record)button.setAttribute("aria-label",`Cofnij ostatni etap: ${record.actionLabel}`)}
+async function refreshApp(){const button=$("refresh-app"),label=button.querySelector("span");button.disabled=true;button.classList.add("refreshing");button.setAttribute("aria-label","Sprawdzam aktualizację aplikacji");if(label)label.textContent="Sprawdzam…";const update=async()=>{if(!("serviceWorker" in navigator))return;const registration=await navigator.serviceWorker.getRegistration();if(!registration)return;await registration.update();const worker=registration.installing;if(worker&&worker.state!=="activated")await new Promise(resolve=>{const timeout=setTimeout(resolve,2200);worker.addEventListener("statechange",()=>{if(worker.state==="activated"||worker.state==="redundant"){clearTimeout(timeout);resolve()}})})};await Promise.race([update().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,3000))]);window.location.reload()}
 function getRecipeText(){
   const flour=getFlour(state.flour),blend=getFlour(state.blendFlour),data=calculateData(),plan=calculateFermentationPlan();
   const lines=[`PIZZA LAB · ${activePreset?presets.find(p=>p.id===activePreset)?.name:"Własna receptura"}`,`${state.ballCount} × ${state.ballWeight} g · Hydratacja ${state.hydration}% · Sól ${state.salt}%`,`Mąka ${flour.name}: ${grams(data.primaryFlour)} g`];
@@ -466,6 +467,7 @@ function init(){
   $("reset-button").addEventListener("click",()=>{loadedRecipe=null;state={...defaults};initializeSchedule();activePreset="napoli";setInputs();renderPresets();renderFlourCards();calculate();toast("Przywrócono klasyczną recepturę neapolitańską.")});
   $("copy-button").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(getRecipeText());toast("Lista składników skopiowana.")}catch{toast("Kopiowanie niedostępne — zaznacz i skopiuj recepturę ręcznie.")}});
   $("print-button").addEventListener("click",()=>window.print());
+  $("refresh-app").addEventListener("click",refreshApp);
   const activateFermentationDetail=event=>{
     const trigger=event.target.closest?.("[data-detail]");
     if(!trigger)return;
