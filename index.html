@@ -117,18 +117,22 @@
             </div>
             <div class="field-group final-group"><div class="group-title"><span>OŚ CZASU CIASTA</span><span class="group-note">zapisz faktyczny etap jednym stuknięciem</span></div>
               <section class="actual-stage-panel" aria-label="Szybkie zapisywanie etapów ciasta">
-                <div class="actual-stage-heading"><span class="actual-stage-icon">◷</span><div><b>Co dzieje się z ciastem?</b><small>Opóźnił Ci się plan? Zapisz, co robisz teraz — przeliczę dalsze godziny.</small></div></div>
+                <div class="actual-stage-heading"><span class="actual-stage-icon">◷</span><div><b>Prowadź ciasto na bieżąco</b><small>Nie zgaduj czasów. Stuknij etap, gdy naprawdę się wydarzy — przeliczę dalszą prognozę.</small></div></div>
                 <div class="actual-stage-actions">
-                  <button type="button" class="actual-stage-button actual-stage-primary" data-stage-action="bench"><span>①</span><b>Masa na blacie</b><small>wyjęta z dzieży · teraz</small></button>
-                  <button type="button" class="actual-stage-button" data-stage-action="ball"><span>②</span><b>Skulkowane</b><small>teraz</small></button>
-                  <button type="button" class="actual-stage-button" data-stage-action="fridge"><span>③</span><b>Do lodówki</b><small>teraz · 48 h, jeśli 0</small></button>
-                  <button type="button" class="actual-stage-button" data-stage-action="takeout"><span>④</span><b>Wyjęte z lodówki</b><small>teraz</small></button>
+                  <button type="button" class="actual-stage-button actual-stage-primary" data-stage-action="done"><span>①</span><b>Wyrobione</b><small>koniec wyrabiania · start</small></button>
+                  <button type="button" class="actual-stage-button" data-stage-action="bench"><span>②</span><b>Masa na blacie</b><small>wyjęta z dzieży · teraz</small></button>
+                  <button type="button" class="actual-stage-button" data-stage-action="ball"><span>③</span><b>Skulkowane</b><small>teraz</small></button>
+                  <button type="button" class="actual-stage-button" data-stage-action="fridge"><span>④</span><b>Do lodówki</b><small>teraz · czas policzę</small></button>
+                  <button type="button" class="actual-stage-button" data-stage-action="takeout"><span>⑤</span><b>Wyjęte z lodówki</b><small>teraz</small></button>
                 </div>
-                <p class="actual-stage-feedback" id="actual-stage-feedback" aria-live="polite">Nie musisz trafić w planowaną godzinę. Zapisuj rzeczywiste etapy, a model uwzględni opóźnienie.</p>
-                <p class="actual-stage-advice"><b>Gdy coś się opóźnia:</b> nie cofaj godziny wyrobienia i nie dosypuj drożdży ani mąki. Trzymaj masę przykrytą. Chłodzenie spowalnia fermentację, ale jej nie cofa; po kulkowaniu skróć dalszy czas na blacie, jeśli kulki szybko rosną. Oceniaj je po objętości i sprężystości.</p>
+                <p class="actual-stage-feedback" id="actual-stage-feedback" aria-live="polite">Prognoza początkowa jest orientacyjna. Zaznaczaj faktyczne etapy, a czasy na wykresie będą się aktualizować.</p>
+                <p class="actual-stage-advice"><b>Gdy coś się opóźnia:</b> nie cofaj godziny wyrobienia i nie dosypuj drożdży ani mąki. Trzymaj masę przykrytą. Chłodzenie spowalnia fermentację, ale jej nie cofa. Oceniaj ciasto po objętości i sprężystości.</p>
               </section>
+              <div class="field-card time-field actual-mix-time"><div class="time-field-head"><label for="mixAt">Koniec wyrabiania · początek liczenia</label><button class="time-now" type="button" data-set-now="mixAt">teraz</button></div><input id="mixAt" type="datetime-local" /></div>
+              <details class="planned-schedule">
+                <summary>Opcjonalnie: ustawienia i plan z góry</summary>
+                <p class="planned-schedule-note">Nie musisz wpisywać przewidywanych czasów. Ustaw je tylko wtedy, gdy chcesz zaplanować etapy z wyprzedzeniem; po rozpoczęciu ciasta zapisuj faktyczne zdarzenia przyciskami wyżej.</p>
               <div class="stage-fields">
-                <div class="field-card time-field"><div class="time-field-head"><label for="mixAt">Wyrobione · data i godzina</label><button class="time-now" type="button" data-set-now="mixAt">teraz</button></div><input id="mixAt" type="datetime-local" /></div>
                 <label class="field-card"><span>Odpoczynek masy na blacie przed kulkowaniem</span><span class="input-with-unit"><input id="bulkRestMinutes" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="120" /><small>min</small></span></label>
                 <label class="field-card"><span>Kulki na blacie przed lodówką</span><span class="input-with-unit"><input id="roomBeforeFridgeHours" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="0" /><small>h</small></span></label>
                 <label class="field-card"><span>Planowany czas w lodówce <small>0 = bez chłodzenia</small></span><span class="input-with-unit"><input id="fridgeDurationHours" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="0" /><small>h</small></span></label>
@@ -136,6 +140,7 @@
               </div>
               <p class="schedule-example">Przykład do samodzielnego wpisania: 30 min odpoczynku → 4 h kulek na blacie → 48 h w lodówce. To tylko przykład — ustaw własne czasy.</p>
               <p class="schedule-hint" id="schedule-hint">Kalkulator wyliczy godziny kulkowania i włożenia do lodówki, a potem przewidywane okno użycia.</p>
+              </details>
               <div class="temperature-fields">
                 <label class="field-card"><span>Temperatura lodówki</span><span class="input-with-unit"><input id="coldTemp" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="4" /><small>°C</small></span></label>
                 <label class="field-card"><span>Temperatura kuchni</span><span class="input-with-unit"><input id="roomTemp" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="21" /><small>°C</small></span></label>
