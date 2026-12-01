@@ -10,6 +10,7 @@
     <meta name="apple-mobile-web-app-title" content="Pizza Lab" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="description" content="Przyjazny kalkulator ciasta na pizzę. Przeliczaj składniki, poznaj włoskie style i zaplanuj fermentację krok po kroku." />
+    <script>if(new URLSearchParams(location.search).get("view")==="atlas")document.documentElement.classList.add("atlas-view");</script>
     <title>Pizza Lab — kalkulator ciasta i fermentacji</title>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icons/icon-192.png" type="image/png" />
@@ -36,14 +37,14 @@
 
     <header class="topbar">
       <div class="topbar-inner">
-        <a class="brand" href="#home" aria-label="Pizza Lab — początek strony">
+        <a class="brand" href="./index.html#home" aria-label="Pizza Lab — początek strony">
           <span class="brand-mark"><svg><use href="#i-mark" /></svg></span>
           <span class="brand-name">PIZZA<span>LAB</span><small>HOME PIZZA STUDIO</small></span>
         </a>
         <nav class="main-nav" aria-label="Główna nawigacja">
           <a class="active" href="#kalkulator">Kalkulator</a>
           <a href="#przepisy">Włoskie style</a>
-          <a href="#maki">Atlas mąk</a>
+          <a href="./index.html?view=atlas#maki">Atlas mąk</a>
           <a href="#instrukcja">Jak to zrobić</a>
         </nav>
         <a class="top-note" href="#instrukcja"><span class="online-dot"></span> Twoja kuchnia, twoje tempo</a>
@@ -182,10 +183,11 @@
       </section>
 
       <section class="flour-section page-shell" id="maki">
-        <div class="section-intro flour-intro"><div><span class="section-kicker">MAŁY ATLAS, DUŻE MOŻLIWOŚCI</span><h2>Znajdź swoją <em>mąkę.</em></h2><p>Nie każda mąka zachowuje się tak samo. Zacznij od stylu wypieku i podpowiedzi na opakowaniu.</p></div><label class="search-box"><svg><use href="#i-flour" /></svg><input id="flour-search" type="search" placeholder="Szukaj kraju lub mąki" aria-label="Szukaj mąki" /><span>Ctrl K</span></label></div>
+        <a class="atlas-back" href="./index.html#kalkulator">← Wróć do produkcji</a>
+        <div class="section-intro flour-intro"><div><span class="section-kicker">ATLAS MĄK · PARAMETRY I ZASTOSOWANIE</span><h2>Znajdź swoją <em>mąkę.</em></h2><p>Porównaj siłę, kraj i zastosowanie. Wybraną mąkę ustawisz w kalkulatorze.</p></div><label class="search-box"><svg><use href="#i-flour" /></svg><input id="flour-search" type="search" placeholder="Szukaj kraju lub mąki" aria-label="Szukaj mąki" /><span>Ctrl K</span></label></div>
         <div class="flour-filters" id="flour-filters" aria-label="Filtruj mąki"><button class="filter-chip active" data-filter="Wszystkie">Wszystkie</button><button class="filter-chip" data-filter="Pizza">Do pizzy</button><button class="filter-chip" data-filter="Mocna">Mocne ciasta</button><button class="filter-chip" data-filter="Pełnoziarnista">Pełne ziarno</button><button class="filter-chip" data-filter="Bezglutenowa">Bez glutenu</button></div>
         <div class="flour-grid" id="flour-grid"></div>
-        <div class="flour-note"><span class="note-star">✳</span><span><b>Podpowiedź:</b> siła mąki (W) to tylko wskazówka — na domowym opakowaniu szukaj też zawartości białka. Przy długiej, chłodnej fermentacji zwykle sprawdza się mąka mocniejsza.</span><a href="#instrukcja">Poznaj podstawy <svg><use href="#i-arrow" /></svg></a></div>
+        <div class="flour-note"><span class="note-star">✳</span><span><b>Podpowiedź:</b> siła mąki (W) to tylko wskazówka — na domowym opakowaniu szukaj też zawartości białka. Przy długiej, chłodnej fermentacji zwykle sprawdza się mąka mocniejsza.</span><a href="./index.html#instrukcja">Poznaj podstawy <svg><use href="#i-arrow" /></svg></a></div>
       </section>
 
       <section class="method-section page-shell" id="instrukcja">

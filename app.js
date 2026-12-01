@@ -492,7 +492,7 @@ function init(){
   });
   const menu=$("mobile-menu");menu.addEventListener("click",()=>{const nav=document.querySelector(".main-nav");const open=nav.classList.toggle("open");menu.setAttribute("aria-expanded",String(open))});
   document.querySelectorAll(".main-nav a").forEach(link=>link.addEventListener("click",()=>{document.querySelector(".main-nav").classList.remove("open");menu.setAttribute("aria-expanded","false")}));
-  window.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){event.preventDefault();$("flour-search").focus();$("maki").scrollIntoView({behavior:"smooth",block:"start"})}});
+  window.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){event.preventDefault();if(!document.documentElement.classList.contains("atlas-view")){location.href="./index.html?view=atlas#maki";return}$("flour-search").focus();$("maki").scrollIntoView({behavior:"smooth",block:"start"})}});
   const iosDevice=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
   const standalone=navigator.standalone===true||window.matchMedia("(display-mode: standalone)").matches;
   let installTipDismissed=false;try{installTipDismissed=localStorage.getItem("pizzalab-install-tip-dismissed")==="1"}catch{}
