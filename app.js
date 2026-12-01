@@ -34,7 +34,7 @@ const presets = [
   {id:"siciliana",name:"Siciliana",subtitle:"złota i sycąca",icon:"▤",values:{ballCount:1,ballWeight:750,hydration:68,salt:2.5,oil:3,sugar:1,flour:"midi-h12",blendFlour:"",blendPct:0,leaven:"fresh",leavenPct:.07,coldHours:0,roomHours:12,coldTemp:4,roomTemp:21},hint:"Mąka Midi H12 W290 jest dobrana do 12–14 godzin fermentacji podanych przez młyn. Oliwa w cieście i na blasze wspiera złoty, miękki spód."}
 ];
 
-const defaults={ballCount:4,ballWeight:250,hydration:62,salt:2.8,oil:0,sugar:0,flour:"caputo",blendFlour:"",blendPct:0,leaven:"fresh",leavenPct:.07,mixAt:"",bulkStartedAt:"",bulkRestMinutes:120,roomBeforeFridgeHours:0,fridgeDurationHours:0,warmupHours:1.5,ballAt:"",fridgeAt:null,actualFridgeAt:"",coldTemp:4,roomTemp:21};
+const defaults={ballCount:4,ballWeight:250,hydration:62,salt:2.8,oil:0,sugar:0,flour:"caputo",blendFlour:"",blendPct:0,leaven:"fresh",leavenPct:.07,mixAt:"",bulkStartedAt:"",bulkRestMinutes:120,roomBeforeFridgeHours:0,fridgeDurationHours:0,warmupHours:1.5,ballAt:"",fridgeAt:null,actualFridgeAt:"",stageUndo:null,coldTemp:4,roomTemp:21};
 const leavenChoices=[
   {id:"fresh",title:"Świeże",detail:"Rozpuść w wodzie"},
   {id:"dry",title:"Suszone",detail:"Instant · dawka ok. 1/3"},
@@ -208,7 +208,7 @@ function calculate(){
   $("flour-select-caption").textContent=`${flourData.origin} · ${flourData.strength}${flourData.proofHours?` · ${flourData.proofHours.label}`:""}`;
   $("blend-caption").textContent=state.blendFlour?`${blendData.origin} · ${fmt(state.blendPct)}% całej mąki.`:"Bez mieszanki dodatkowej.";
   $("leaven-dose-label").textContent=leavenData.dose;$("leaven-dose-unit").textContent=leavenData.unit;$("leaven-note").querySelector("span:last-child").innerHTML=leavenData.note;
-  updateChart();updateInsight(flour,starter);updateDoughAdvice();renderMethod();
+  updateChart();updateInsight(flour,starter);updateDoughAdvice();renderMethod();renderStageUndoButton();
   try{localStorage.setItem("pizzalab-recipe",JSON.stringify(state))}catch{}
 }
 function updateInsight(flour,starter){
@@ -340,7 +340,7 @@ function renderPresets(){
   $("recipe-cards").innerHTML=presets.map(p=>`<button type="button" class="recipe-card ${activePreset===p.id?"selected":""}" data-preset="${p.id}" style="--card-accent:${p.id==="teglia"?"#bdca8d":p.id==="pala"?"#a69b70":"#e47e56"}"><span class="recipe-card-icon">${p.icon}</span><span><b>${p.name}</b><small>${p.subtitle}</small></span><svg class="card-arrow"><use href="#i-arrow" /></svg></button>`).join("");
   document.querySelectorAll(".recipe-card").forEach(button=>button.addEventListener("click",()=>applyPreset(button.dataset.preset)));
 }
-function applyPreset(id){const preset=presets.find(p=>p.id===id);if(!preset)return;activePreset=id;state={...state,...preset.values};state.mixAt="";state.bulkStartedAt="";state.actualFridgeAt="";state.bulkRestMinutes=preset.id==="romana"?60:120;state.fridgeDurationHours=Number(preset.values.coldHours)||0;state.roomBeforeFridgeHours=state.fridgeDurationHours?Math.max(0,(Number(preset.values.roomHours)||0)-state.bulkRestMinutes/60):0;delete state.coldHours;delete state.roomHours;updateScheduleMoments();setInputs();renderPresets();renderFlourCards();calculate();}
+function applyPreset(id){const preset=presets.find(p=>p.id===id);if(!preset)return;activePreset=id;state={...state,...preset.values};state.mixAt="";state.bulkStartedAt="";state.actualFridgeAt="";state.stageUndo=null;state.bulkRestMinutes=preset.id==="romana"?60:120;state.fridgeDurationHours=Number(preset.values.coldHours)||0;state.roomBeforeFridgeHours=state.fridgeDurationHours?Math.max(0,(Number(preset.values.roomHours)||0)-state.bulkRestMinutes/60):0;delete state.coldHours;delete state.roomHours;updateScheduleMoments();setInputs();renderPresets();renderFlourCards();calculate();}
 function renderFlourOptions(){
   const primary=flours.filter(f=>f.baseDough!==false&&!f.blendOnly);
   const secondary=flours.filter(f=>f.baseDough!==false&&f.id!==state.flour);
@@ -390,6 +390,7 @@ function renderTroubles(){
   document.querySelectorAll(".trouble-item button").forEach(button=>button.addEventListener("click",()=>{const item=button.closest(".trouble-item");item.classList.toggle("open");button.setAttribute("aria-expanded",String(item.classList.contains("open")))}));
 }
 function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2200)}
+function renderStageUndoButton(){const button=$("undo-stage-action");if(!button)return;const record=state.stageUndo;button.hidden=!record;if(record)button.setAttribute("aria-label",`Cofnij ostatni etap: ${record.actionLabel}`)}
 function getRecipeText(){
   const flour=getFlour(state.flour),blend=getFlour(state.blendFlour),data=calculateData(),plan=calculateFermentationPlan();
   const lines=[`PIZZA LAB · ${activePreset?presets.find(p=>p.id===activePreset)?.name:"Własna receptura"}`,`${state.ballCount} × ${state.ballWeight} g · Hydratacja ${state.hydration}% · Sól ${state.salt}%`,`Mąka ${flour.name}: ${grams(data.primaryFlour)} g`];
@@ -413,12 +414,13 @@ function init(){
   initializeSchedule();normalizeState();renderFlourOptions();
   setInputs();renderPresets();renderFlourCards();renderTroubles();calculate();
   if(state.bulkStartedAt)$("actual-stage-feedback").textContent=`Zapamiętano początek odpoczynku masy na blacie: ${formatMoment(parseLocalDateTime(state.bulkStartedAt))}. Etap kulkowania wyliczam od tej chwili.`;
-  inputIds.forEach(id=>$(id).addEventListener("input",()=>{readForm();activePreset=null;renderPresets();renderFlourCards();calculate()}));
+  inputIds.forEach(id=>$(id).addEventListener("input",()=>{readForm();if(["bulkRestMinutes","roomBeforeFridgeHours","fridgeDurationHours"].includes(id))state.stageUndo=null;activePreset=null;renderPresets();renderFlourCards();calculate()}));
   inputIds.forEach(id=>$(id).addEventListener("blur",()=>{readForm();normalizeState();$(id).value=decimalInputIds.includes(id)?formatLocalizedNumber(state[id]):state[id];calculate()}));
-  $("mixAt").addEventListener("change",()=>{state.mixAt=$("mixAt").value;activePreset=null;renderPresets();calculate()});
-  document.querySelectorAll("[data-set-now]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.setNow;state[id]=localDateTimeValue(new Date());if(id==="mixAt")state.bulkStartedAt=state[id];$(id).value=state[id];activePreset=null;renderPresets();calculate()}));
+  $("mixAt").addEventListener("change",()=>{state.mixAt=$("mixAt").value;state.stageUndo=null;activePreset=null;renderPresets();calculate()});
+  document.querySelectorAll("[data-set-now]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.setNow;state[id]=localDateTimeValue(new Date());if(id==="mixAt"){state.bulkStartedAt=state[id];state.stageUndo=null}$(id).value=state[id];activePreset=null;renderPresets();calculate()}));
   document.querySelectorAll("[data-stage-action]").forEach(button=>button.addEventListener("click",()=>{
     const action=button.dataset.stageAction,now=new Date(),nowValue=localDateTimeValue(now),mix=parseLocalDateTime(state.mixAt);
+    const undoRecord={mixAt:state.mixAt,bulkStartedAt:state.bulkStartedAt,actualFridgeAt:state.actualFridgeAt,bulkRestMinutes:state.bulkRestMinutes,roomBeforeFridgeHours:state.roomBeforeFridgeHours,fridgeDurationHours:state.fridgeDurationHours,actionLabel:{done:"Wyrobione",bench:"Masa na blacie",ball:"Skulkowane",fridge:"Do lodówki",takeout:"Wyjęte z lodówki"}[action]||"Etap"};
     let message="";
     if(action==="done"){
       state.mixAt=nowValue;state.bulkStartedAt="";state.actualFridgeAt="";
@@ -448,8 +450,14 @@ function init(){
       $("fridgeDurationHours").value=formatLocalizedNumber(state.fridgeDurationHours);
       message=`Zapisano: kulki wyjęte ${formatMoment(now)} po ${formatDuration(state.fridgeDurationHours)} chłodzenia. Zostaw je przykryte i oceń sprężystość przed pieczeniem.`;
     }
-    activePreset=null;renderPresets();calculate();$("actual-stage-feedback").textContent=message;
+    state.stageUndo=undoRecord;activePreset=null;renderPresets();calculate();$("actual-stage-feedback").textContent=message;
   }));
+  $("undo-stage-action").addEventListener("click",()=>{
+    const record=state.stageUndo;if(!record)return;
+    const {actionLabel,...previous}=record;Object.assign(state,previous);state.stageUndo=null;
+    $("mixAt").value=state.mixAt||"";$("bulkRestMinutes").value=formatLocalizedNumber(state.bulkRestMinutes);$("roomBeforeFridgeHours").value=formatLocalizedNumber(state.roomBeforeFridgeHours);$("fridgeDurationHours").value=formatLocalizedNumber(state.fridgeDurationHours);
+    activePreset=null;renderPresets();calculate();$("actual-stage-feedback").textContent=`Cofnięto zapis „${actionLabel}”. Przywróciłem poprzednie godziny i plan.`;
+  });
   document.querySelectorAll("[data-clear-time]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.clearTime;state[id]="";$(id).value="";activePreset=null;renderPresets();calculate()}));
   $("flourSelect").addEventListener("change",()=>{state.flour=$("flourSelect").value;if(state.blendFlour===state.flour){state.blendFlour="";state.blendPct=0}renderFlourOptions();activePreset=null;renderPresets();renderFlourCards();calculate()});
   $("blendFlour").addEventListener("change",()=>{state.blendFlour=$("blendFlour").value;state.blendPct=state.blendFlour?(state.blendPct||10):0;$("blendPct").value=formatLocalizedNumber(state.blendPct);activePreset=null;renderFlourCards();renderPresets();calculate()});

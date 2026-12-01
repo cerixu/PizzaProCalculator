@@ -263,4 +263,7 @@
 .planned-schedule-note{margin:0;padding:0 12px 10px;color:#888a80;font-size:9px;line-height:1.5}
 .planned-schedule .stage-fields,.planned-schedule .temperature-fields{padding:0 10px 10px}
 .planned-schedule .schedule-example,.planned-schedule .schedule-hint{margin:0 10px 10px}
+.undo-stage-button{flex:none;padding:7px 9px;border:1px solid #57624a;border-radius:6px;background:#282e24;color:#c9d5af;font-size:9px;white-space:nowrap;cursor:pointer}
+.undo-stage-button:hover{border-color:#9daf83;background:#30382a}
+.undo-stage-button:focus-visible{outline:2px solid #bdd29a;outline-offset:2px}
 @media(max-width:760px){.actual-stage-panel{padding:11px}.actual-stage-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.actual-stage-button{min-height:62px;padding:8px 9px}.actual-stage-button b{font-size:10px}.actual-stage-button small{font-size:9px}.actual-stage-feedback,.actual-stage-advice{font-size:10px;line-height:1.5}}
