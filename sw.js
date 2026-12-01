@@ -1,4 +1,4 @@
-const CACHE_NAME = "pizza-lab-shell-v4";
+const CACHE_NAME = "pizza-lab-shell-v5";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -54,6 +54,7 @@ self.addEventListener("fetch", event => {
       .catch(async () => (await caches.match(request)) || Response.error())
   );
 });
+
 
 
 

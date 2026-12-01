@@ -139,7 +139,13 @@
 @media(max-width:400px){.timeline-labels{grid-template-columns:1fr 1fr}.timeline-item{font-size:9px}.timeline-item b{font-size:8px}}
 
 .timeline-item:nth-child(2),.timeline-item:last-child{text-align:left}.timeline-item{font-size:8px;color:#89897f;line-height:1.4}.timeline-item b{display:block;font-weight:600;color:#cfcec1;font-size:8px}.timeline-item span{font-variant-numeric:tabular-nums}.timeline-bar.room{fill:#e7835c}.timeline-bar.cold{fill:#bdd394}.timeline-marker{stroke:#77796c;stroke-width:1;stroke-dasharray:2 3}.timeline-peak-band{fill:#bdd194;fill-opacity:.13;stroke:#91a77a;stroke-width:1;stroke-dasharray:3 3}.timeline-row-label{fill:#8a8b80;font:7px var(--font-sans);letter-spacing:.04em}.schedule-empty{height:100%;display:grid;place-items:center;border:1px dashed #393c35;border-radius:6px;color:#a19f96;font-size:9px;padding:12px}.chart-total b#peak-window{max-width:165px;text-align:right;line-height:1.3;font-size:11px}.chart-legend{font-size:9px}
+.mini-dough-art svg{display:block;width:148px;height:110px;overflow:visible}
+.stage-fields .field-card>span:first-child{min-height:28px;line-height:1.35}
+.stage-fields .field-card>span:first-child small{display:block;margin-left:4px;color:#76786d;font-size:8px;text-align:right;white-space:nowrap}
+.schedule-example{margin:11px 0 0;padding:9px 10px;border-left:2px solid #bdca8d;background:#20231f;color:#b9b8ac;font-size:9px;line-height:1.5}
+.schedule-hint{margin-top:7px}
 @media(max-width:760px){.time-field input{font-size:16px}.stage-fields{grid-template-columns:1fr}.temperature-fields{grid-template-columns:1fr 1fr}.timeline-labels{grid-template-columns:1fr 1fr}.chart-total b#peak-window{max-width:170px;font-size:10px}}
+@media(max-width:760px){.stage-fields{grid-template-columns:1fr 1fr}.stage-fields .time-field:first-child{grid-column:1/-1}.stage-fields .field-card{padding:9px}.stage-fields .field-card>span:first-child{font-size:9px;min-height:32px}.stage-fields .input-with-unit input{font-size:19px}}
 
 .time-field-head{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:15px}.time-field-head label{color:#a6a69b;font-size:9px;white-space:nowrap}.time-field-head label small{display:inline;color:#77786e;font-size:7px}.time-field-head>span{display:flex;align-items:center;gap:3px}.time-now,.time-clear{border:0;background:transparent;color:#bdd29a;font-size:8px;padding:3px 2px;text-transform:uppercase;white-space:nowrap;cursor:pointer}.time-clear{color:#9e9d8f}.time-field input{display:block}
 
@@ -196,6 +202,7 @@
 }
 .field-card:focus-within{box-shadow:0 0 0 2px #bdd29a22}
 .input-with-unit input[type="text"]{-webkit-appearance:none;appearance:none;border-radius:0}
+
 
 
 

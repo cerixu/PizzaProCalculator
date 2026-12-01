@@ -20,7 +20,7 @@ Opublikuj repozytorium pod adresem HTTPS (na przykład przez GitHub Pages), otw�
 - Widoczny wybór czterech rodzajów zaczynu; po wybraniu Molino Grassi ustawia się punkt startowy 0,65%, który można swobodnie zmienić.
 - Przy wyborze Molino Grassi dawka startowa wynosi 0,65% dla długiego chłodzenia 48 h (punkt z praktyki użytkownika); procent można swobodnie zmienić. Karta produktu producenta podaje 4% jako własne zalecenie.
 - Ocena hydracji i czasu z karty konkretnej mąki, temperatury blatu i lodówki oraz dawki zaczynu.
-- Oś czasu procesu: wpisz wyrobienie, kulkowanie i opcjonalne włożenie do lodówki; kalkulator policzy czas masy, kulek na blacie, chłodu, dogrzania i orientacyjne okno szczytu.
+- Oś czasu i własny przebieg fermentacji: wpisz godzinę wyrobienia, minuty odpoczynku masy, godziny kulek na blacie przed lodówką, planowany chłód i dogrzewanie. Kalkulator wyliczy godziny kulkowania i chłodzenia oraz porówna plan z przewidywanym oknem szczytu.
 - Podaje łączny czas kulek poza lodówką, rozbity na leżakowanie przed chłodzeniem i ogrzanie przed pieczeniem, oraz czas w lodówce.
 - Dla zakwasu 100% kalkulator odlicza jego wodę i mąkę.
 - Dawka świeżych drożdży jest porównana z szerokim zakresem AVPN w g/l wody; suche są przeliczane orientacyjnie 1:3 do świeżych.
@@ -31,6 +31,7 @@ Opublikuj repozytorium pod adresem HTTPS (na przykład przez GitHub Pages), otw�
 - Instalowalna PWA z ikoną i pamięcią offline oraz układem dostosowanym do iPhone'a.
 
 Wartości W i okna czasu są przypisane do konkretnych produktów, gdy podaje je młyn. Przy znanym W bez czasu producenta kalkulator przyjmuje jawnie oznaczony punkt startowy; nie wyprowadza W z samego białka. Hydratacja i dawka zaczynu korygują tempo, a temperatura zmienia je wyraźniej. Okno użycia pozostaje szacunkiem — zwłaszcza przy zakwasie oraz mieszankach. Ostatecznie decydują specyfikacja z opakowania i obserwacja ciasta.
+
 
 
 

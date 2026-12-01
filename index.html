@@ -113,13 +113,16 @@
               </div>
               <div class="leaven-row"><label class="leaven-dose field-card"><span id="leaven-dose-label">Ilość drożdży</span><span class="input-with-unit"><input id="leavenPct" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="0,07" /><small id="leaven-dose-unit">% mąki</small></span></label><div class="leaven-note" id="leaven-note"><span class="note-icon">↳</span><span></span></div></div>
             </div>
-            <div class="field-group final-group"><div class="group-title"><span>OŚ CZASU CIASTA</span><span class="group-note">wpisz momenty, policzę etapy</span></div>
+            <div class="field-group final-group"><div class="group-title"><span>OŚ CZASU CIASTA</span><span class="group-note">wpisz czasy, policzę etapy</span></div>
               <div class="stage-fields">
-                <div class="field-card time-field"><div class="time-field-head"><label for="mixAt">Wyrobione</label><button class="time-now" type="button" data-set-now="mixAt">teraz</button></div><input id="mixAt" type="datetime-local" /></div>
-                <div class="field-card time-field"><div class="time-field-head"><label for="ballAt">Skulkowane</label><button class="time-now" type="button" data-set-now="ballAt">teraz</button></div><input id="ballAt" type="datetime-local" /></div>
-                <div class="field-card time-field"><div class="time-field-head"><label for="fridgeAt">Włożone do lodówki <small>opcjonalnie</small></label><span><button class="time-now" type="button" data-set-now="fridgeAt">teraz</button><button class="time-clear" type="button" data-clear-time="fridgeAt">bez chłodu</button></span></div><input id="fridgeAt" type="datetime-local" /></div>
+                <div class="field-card time-field"><div class="time-field-head"><label for="mixAt">Wyrobione · data i godzina</label><button class="time-now" type="button" data-set-now="mixAt">teraz</button></div><input id="mixAt" type="datetime-local" /></div>
+                <label class="field-card"><span>Odpoczynek masy przed kulkowaniem</span><span class="input-with-unit"><input id="bulkRestMinutes" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="120" /><small>min</small></span></label>
+                <label class="field-card"><span>Kulki na blacie przed lodówką</span><span class="input-with-unit"><input id="roomBeforeFridgeHours" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="0" /><small>h</small></span></label>
+                <label class="field-card"><span>Planowany czas w lodówce <small>0 = bez chłodzenia</small></span><span class="input-with-unit"><input id="fridgeDurationHours" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="0" /><small>h</small></span></label>
+                <label class="field-card"><span>Blat po wyjęciu z lodówki</span><span class="input-with-unit"><input id="warmupHours" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="1,5" /><small>h</small></span></label>
               </div>
-              <p class="schedule-hint">Wpisz datę i godzinę wyrobienia, kulkowania i ewentualnego chłodzenia. Okno użycia oraz długości etapów wyliczą się automatycznie.</p>
+              <p class="schedule-example">Przykład do samodzielnego wpisania: 30 min odpoczynku → 4 h kulek na blacie → 48 h w lodówce. To tylko przykład — ustaw własne czasy.</p>
+              <p class="schedule-hint" id="schedule-hint">Kalkulator wyliczy godziny kulkowania i włożenia do lodówki, a potem przewidywane okno użycia.</p>
               <div class="temperature-fields">
                 <label class="field-card"><span>Temperatura lodówki</span><span class="input-with-unit"><input id="coldTemp" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="4" /><small>°C</small></span></label>
                 <label class="field-card"><span>Temperatura kuchni</span><span class="input-with-unit"><input id="roomTemp" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="21" /><small>°C</small></span></label>
@@ -132,7 +135,7 @@
             <section class="panel dough-result">
               <div class="result-topline"><span class="panel-index">02 / TWOJA RECEPTURA</span><span class="result-badge"><svg><use href="#i-check" /></svg> GOTOWE DO WYROBIENIA</span></div>
               <div class="dough-headline"><div><span class="big-eyebrow">Z TEGO WYJDZIE</span><h3><span id="result-count">4</span><small> pizze</small></h3></div><div class="ball-weight-display"><span id="result-ball-weight">250</span><small>g / kulkę</small></div></div>
-              <div class="dough-art-row"><div class="mini-dough-art" aria-hidden="true"><div class="dough-bowl"><span class="dough-ball"></span><span class="dough-ball second"></span><span class="bowl-shine"></span></div><span class="flour-dust dust-one"></span><span class="flour-dust dust-two"></span></div><div class="yield-stat"><span>CAŁE CIASTO</span><b id="result-total">1 000 <small>g</small></b><small class="result-flour" id="result-flour-label">Mąka Caputo Pizzeria</small></div></div>
+              <div class="dough-art-row"><div class="mini-dough-art" aria-hidden="true"><svg viewBox="0 0 148 110" role="presentation"><defs><radialGradient id="doughSurface" cx="34%" cy="26%"><stop offset="0" stop-color="#f5dba7"/><stop offset=".58" stop-color="#dfb978"/><stop offset="1" stop-color="#b87f4d"/></radialGradient><linearGradient id="proofingBox" x2="0" y2="1"><stop stop-color="#383a32"/><stop offset="1" stop-color="#252821"/></linearGradient></defs><ellipse cx="75" cy="94" rx="57" ry="7" fill="#000" opacity=".28"/><rect x="14" y="15" width="120" height="77" rx="14" fill="url(#proofingBox)" stroke="#75634b" stroke-width="2"/><path d="M20 27 Q20 20 29 20 H119 Q128 20 128 28" fill="none" stroke="#9b8060" stroke-opacity=".55" stroke-width="2"/><g fill="url(#doughSurface)" stroke="#f3d9a8" stroke-opacity=".42" stroke-width="1.2"><circle cx="48" cy="46" r="18"/><circle cx="99" cy="46" r="18"/><circle cx="73.5" cy="73" r="17"/></g><g fill="#fff1ce" opacity=".43"><ellipse cx="42" cy="38" rx="5" ry="2.3" transform="rotate(-28 42 38)"/><ellipse cx="93" cy="38" rx="5" ry="2.3" transform="rotate(-28 93 38)"/><ellipse cx="68" cy="66" rx="4.6" ry="2" transform="rotate(-28 68 66)"/></g><g fill="#fff5dc" opacity=".5"><circle cx="58" cy="51" r=".8"/><circle cx="103" cy="55" r=".8"/><circle cx="77" cy="77" r=".8"/><circle cx="38" cy="49" r=".7"/><circle cx="90" cy="42" r=".7"/></g></svg></div><div class="yield-stat"><span>CAŁE CIASTO</span><b id="result-total">1 000 <small>g</small></b><small class="result-flour" id="result-flour-label">Mąka Caputo Pizzeria</small></div></div>
               <div class="ingredient-heading"><h4>Do odważenia</h4><span>gramatura na cały nastaw</span></div>
               <ul class="ingredient-list" id="ingredient-list"></ul>
               <div class="result-actions"><button class="button-quiet" id="copy-button" type="button"><svg><use href="#i-copy" /></svg> Kopiuj listę</button><button class="button-quiet" id="print-button" type="button"><svg><use href="#i-flame" /></svg> Drukuj przepis</button></div>
@@ -169,6 +172,7 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </body>
 </html>
+
 
 
 
