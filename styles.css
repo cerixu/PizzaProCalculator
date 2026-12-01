@@ -213,3 +213,25 @@
 .chart-legend i.legend-overproof{width:8px;height:8px;border:1px dashed #d87960;border-radius:2px;background:#d8796022}
 .overproof-timeline,.overproof-timeline b{color:#d58b78!important}
 .overproof-timeline{text-align:left!important}
+
+.chart-interaction-hint{margin:5px 0 7px;color:#85877d;font-size:8px;line-height:1.4}
+.timeline-detail-button{width:100%;padding:5px 6px;border:1px solid transparent;border-radius:6px;background:transparent;text-align:left;cursor:pointer;transition:background .16s ease,border-color .16s ease}
+.timeline-detail-button:hover,.timeline-detail-button.is-selected{border-color:#59634d;background:#252921}
+.timeline-detail-button:focus-visible{outline:2px solid #bdd29a;outline-offset:1px}
+.chart-segment,.timeline-hit-area,.timeline-overproof-band[role="button"],.timeline-peak-band[role="button"]{cursor:pointer}
+.timeline-hit-area{fill:transparent;pointer-events:all}
+.timeline-hit-area:focus,.chart-segment:focus,.timeline-overproof-band:focus,.timeline-peak-band:focus{outline:none;stroke:#e6d9a6;stroke-width:2}
+.chart-segment.is-selected{stroke:#f2dfad;stroke-width:2}
+.timeline-overproof-band.is-selected,.timeline-peak-band.is-selected{stroke-width:2;stroke-opacity:1}
+.fermentation-detail{margin:10px 0 8px;padding:14px;border:1px solid #41463b;border-radius:9px;background:linear-gradient(145deg,#22251f,#191c19);box-shadow:inset 3px 0 0 #bdd29a}
+.fermentation-detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.fermentation-detail h4{margin:4px 0 0;font:500 19px var(--font-display);color:var(--ink)}
+.fermentation-detail-close{flex:0 0 32px;width:32px;height:32px;border:1px solid #41443a;border-radius:7px;background:#1a1d19;font-size:19px;color:#b9b9ac;cursor:pointer}
+.fermentation-detail-close:hover{border-color:#879675;color:#e3e1d5}
+.fermentation-detail p{margin:9px 0 12px;color:#aaa99e;font-size:10px;line-height:1.5}
+.fermentation-detail-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.fermentation-detail-stat{min-width:0;padding:8px;border:1px solid #34382f;border-radius:6px;background:#1c1f1b}
+.fermentation-detail-stat span,.fermentation-detail-stat b{display:block}
+.fermentation-detail-stat span{font-size:8px;color:#82847a}
+.fermentation-detail-stat b{margin-top:3px;font-size:10px;color:#deddd2;line-height:1.35;overflow-wrap:anywhere}
+@media(max-width:760px){.fermentation-detail{padding:12px}.fermentation-detail h4{font-size:17px}.fermentation-detail p{font-size:11px}.fermentation-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.fermentation-detail-stat span{font-size:9px}.fermentation-detail-stat b{font-size:11px}.chart-interaction-hint{font-size:10px}}

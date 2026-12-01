@@ -150,7 +150,13 @@
               <p class="chart-description" id="schedule-summary">Oś czasu pokaże długość każdego etapu i przewidywane okno użycia.</p>
               <div class="chart-legend"><span><i class="legend-orange"></i> Blat</span><span><i class="legend-green"></i> Lodówka</span><span id="chart-window-legend"><i class="legend-window"></i> Szczyt / użycie</span><span><i class="legend-overproof"></i> Ryzyko przefermentowania</span></div>
               <div class="fermentation-chart" id="fermentation-chart"></div>
+              <p class="chart-interaction-hint">Stuknij odcinek albo etap poniżej, aby zobaczyć szczegóły.</p>
               <div class="timeline-labels" id="timeline-labels"></div>
+              <section class="fermentation-detail" id="fermentation-detail" hidden aria-live="polite" aria-label="Szczegóły etapu fermentacji">
+                <div class="fermentation-detail-head"><div><span class="panel-index" id="fermentation-detail-kind">SZCZEGÓŁ ETAPU</span><h4 id="fermentation-detail-title"></h4></div><button class="fermentation-detail-close" id="fermentation-detail-close" type="button" aria-label="Zamknij szczegóły">×</button></div>
+                <p id="fermentation-detail-copy"></p>
+                <div class="fermentation-detail-stats" id="fermentation-detail-stats"></div>
+              </section>
               <div class="chart-footnote"><svg><use href="#i-spark" /></svg><span>Czerwone pole pokazuje szacowany wzrost ryzyka przefermentowania, nie twardą granicę. Po tym czasie sprawdź kulki: mocno płaskie, lejące się lub rwące się ciasto może nie utrzymać kształtu pizzy.</span></div>
             </section>
           </aside>

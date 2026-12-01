@@ -67,7 +67,7 @@ const troubles=[
 const $=id=>document.getElementById(id);
 const inputIds=["ballCount","ballWeight","hydration","salt","oil","sugar","blendPct","leavenPct","bulkRestMinutes","roomBeforeFridgeHours","fridgeDurationHours","warmupHours","coldTemp","roomTemp"];
 const decimalInputIds=["hydration","salt","oil","sugar","blendPct","leavenPct","bulkRestMinutes","roomBeforeFridgeHours","fridgeDurationHours","warmupHours","coldTemp","roomTemp"];
-let state={...defaults};let activePreset=null;let activeFilter="Wszystkie";let toastTimer;let loadedRecipe=null;
+let state={...defaults};let activePreset=null;let activeFilter="Wszystkie";let toastTimer;let loadedRecipe=null;let selectedFermentationDetail="";
 try{loadedRecipe=JSON.parse(localStorage.getItem("pizzalab-recipe")||"null");if(loadedRecipe)state={...state,...loadedRecipe}}catch{}
 activePreset=presets.find(p=>Object.entries(p.values).filter(([key])=>key!=="coldHours"&&key!=="roomHours").every(([key,value])=>state[key]===value))?.id||null;
 
@@ -261,12 +261,32 @@ function updateDoughAdvice(){
   const icon={ok:"✓",warn:"!",info:"i"};
   $("dough-advice").innerHTML=`<h4>Dopasowanie receptury</h4>${rows.map(row=>`<div class="advice-row ${row.tone}"><span class="advice-icon">${icon[row.tone]}</span><p>${row.text}</p></div>`).join("")}<p class="advice-caveat">Okno jest szacunkiem z siły i hydracji mąki, temperatury oraz dawki zaczynu. Zakwas i mieszanki zwiększają niepewność. Gotowość potwierdź wyglądem i sprężystością kulek.</p>`;
 }
+function renderFermentationDetail(id=selectedFermentationDetail){
+  const plan=calculateFermentationPlan();
+  if(!id||!plan.valid){$("fermentation-detail").hidden=true;return}
+  const flour=getFlour(state.flour),leaven=getLeaven(),timeRange=(start,end)=>start&&end?(Math.abs(end-start)<9e5?formatMoment(start):`${formatMoment(start)} – ${formatMoment(end)}`):"—";
+  const durationRange=(min,max)=>Math.abs(max-min)<.15?formatDuration(min):`${formatDuration(min)}–${formatDuration(max)}`;
+  const dose=`${formatLocalizedNumber(state.leavenPct)}% · ${leaven.label}`;
+  const details={
+    bulk:{title:"Odpoczynek masy",kind:"TWÓJ PLAN",copy:"Cała masa odpoczywa po wyrobieniu i przed podziałem. Przykryj ją. To nie jest czas fermentacji kulek.",stats:[["Od – do",timeRange(plan.mixAt,plan.ballAt)],["Czas",formatDuration(plan.bulkHours)],["Temperatura",`${fmt(state.roomTemp)}°C`],["Zaczyn",dose]]},
+    bench:{title:"Kulki w zamkniętych kuwetach",kind:"TWÓJ PLAN",copy:"Po podziale fermentują już pojedyncze kulki. Jeśli zaplanowano lodówkę, ten etap kończy się przy jej włożeniu; bez chłodzenia model szacuje dalszy czas do użycia.",stats:[["Początek",formatMoment(plan.ballAt)],["Do lodówki",plan.fridgeAt?formatMoment(plan.fridgeAt):"Bez chłodzenia"],["Czas",plan.fridgeAt?formatDuration(plan.ballRoomHoursMin):durationRange(plan.ballRoomHoursMin,plan.ballRoomHoursMax)],["Temperatura",`${fmt(state.roomTemp)}°C`]]},
+    cold:{title:"Fermentacja w lodówce",kind:plan.fridgeAt?"PLAN + MODEL":"ETAP POMINIĘTY",copy:plan.fridgeAt?"Czas w lodówce z planu porównuję z przewidywanym czasem do szczytu. Jeśli się różnią, sprawdź kulki przed pieczeniem i kieruj się ich strukturą.":"W tej recepturze nie zaplanowano chłodzenia. Wpisz czas w polu „Planowany czas w lodówce”, aby dodać ten etap.",stats:plan.fridgeAt?[["Włożenie",formatMoment(plan.fridgeAt)],["Twój plan",formatDuration(plan.plannedFridgeHours)],["Model do szczytu",durationRange(plan.fridgeHoursMin,plan.fridgeHoursMax)],["Temperatura",`${fmt(state.coldTemp)}°C`]]:[["Stan","Bez chłodzenia"],["Temperatura lodówki",`${fmt(state.coldTemp)}°C`]]},
+    warmup:{title:"Ogrzewanie kulek po lodówce",kind:plan.fridgeAt?"PLAN + MODEL":"ETAP POMINIĘTY",copy:plan.fridgeAt?"Po wyjęciu kulki dalej fermentują. Twój czas ogrzewania uwzględniam w przewidywanym oknie użycia.":"Bez etapu chłodzenia nie ma też ogrzewania po lodówce.",stats:plan.fridgeAt?[["Twój plan",formatDuration(plan.plannedWarmupHours)],["Model do szczytu",durationRange(plan.warmupHoursMin,plan.warmupHoursMax)],["Temperatura",`${fmt(state.roomTemp)}°C`]]:[["Stan","Nie dotyczy"]]},
+    peak:{title:"Szczyt i okno użycia",kind:"SZACUNEK MODELU",copy:"To przewidywany przedział, w którym kulki powinny być napowietrzone, miękkie i nadal trzymać napięcie. Zaczynaj sprawdzać ciasto przed początkiem okna.",stats:[["Okno",plan.openEnded?`od ${formatMoment(plan.readyAtMin)}`:timeRange(plan.readyAtMin,plan.readyAtMax)],["Mąka",`${flour.name} · ${flour.strength}`],["Hydracja",`${fmt(state.hydration)}%`],["Zaczyn",dose],["Temperatura",plan.fridgeAt?`${fmt(state.roomTemp)}°C / ${fmt(state.coldTemp)}°C`:`${fmt(state.roomTemp)}°C`]]},
+    overproof:{title:"Ryzyko przefermentowania",kind:"SZACUNEK MODELU",copy:"Po tym przedziale rośnie ryzyko, że kulki stracą napięcie i nie utrzymają kształtu pizzy. To orientacyjna granica, nie automatyczny moment wyrzucenia ciasta — sprawdź, czy kulka jest płaska, lejąca się, bardzo lepka albo się rwie.",stats:[["Ryzyko od",formatMoment(plan.overproofAtMin)],["Wysokie po",formatMoment(plan.overproofAtMax)],["Mąka",`${flour.name} · ${flour.strength}`],["Hydracja",`${fmt(state.hydration)}%`],["Zaczyn",dose]]}
+  };
+  const detail=details[id]||details.peak;
+  $("fermentation-detail-kind").textContent=detail.kind;$("fermentation-detail-title").textContent=detail.title;$("fermentation-detail-copy").textContent=detail.copy;
+  $("fermentation-detail-stats").innerHTML=detail.stats.map(([label,value])=>`<div class="fermentation-detail-stat"><span>${label}</span><b>${value}</b></div>`).join("");
+  $("fermentation-detail").hidden=false;
+  document.querySelectorAll("[data-detail]").forEach(element=>{const selected=element.dataset.detail===id;element.classList.toggle("is-selected",selected);element.setAttribute("aria-pressed",String(selected))});
+}
 function updateChart(){
   const plan=calculateFermentationPlan();
   if(!plan.valid){
     $("peak-window").textContent="—";$("schedule-summary").textContent=plan.error;
     $("schedule-hint").textContent="Sprawdź datę i czasy etapów, a pokażę plan fermentacji.";
-    $("fermentation-chart").innerHTML=`<div class="schedule-empty">Popraw kolejność godzin, aby zobaczyć oś czasu.</div>`;$("timeline-labels").innerHTML="";return;
+    selectedFermentationDetail="";$("fermentation-detail").hidden=true;$("fermentation-chart").innerHTML=`<div class="schedule-empty">Popraw kolejność godzin, aby zobaczyć oś czasu.</div>`;$("timeline-labels").innerHTML="";return;
   }
   const windowText=plan.openEnded?`od ${formatMoment(plan.readyAtMin)}`:formatWindow(plan.readyAtMin,plan.readyAtMax);
   const overproofText=`ryzyko przefermentowania od ${formatMoment(plan.overproofAtMin)}, wysokie po ${formatMoment(plan.overproofAtMax)}`;
@@ -281,32 +301,35 @@ function updateChart(){
     $("schedule-summary").textContent=`Twój plan: masa odpoczywa ${formatDuration(plan.bulkHours)} przed kulkowaniem; zamknięte kuwety stoją ${formatDuration(plan.ballRoomHoursMin)} na blacie, potem ${formatDuration(plan.plannedFridgeHours)} w lodówce i ${formatDuration(plan.plannedWarmupHours)} po wyjęciu. Model przewiduje szczyt ${windowText}; sugeruje wyjąć kulki ${takeOut}. ${overproofText}.`;
   }else $("schedule-summary").textContent=`Bez chłodzenia: po odpoczynku i kulkowaniu zamknięte kuwety stoją na blacie. Model szacuje okno użycia ${windowText}; ${overproofText}.`;
 
+  const timelineButton=(id,title,content,extra="")=>`<button class="timeline-item timeline-detail-button ${extra} ${selectedFermentationDetail===id?"is-selected":""}" type="button" data-detail="${id}" aria-pressed="${selectedFermentationDetail===id}"><b>${title}</b><span>${content}</span></button>`;
   const items=[
-    `<div class="timeline-item"><b>MASA PRZED KULKOWANIEM</b><span>${formatDuration(plan.bulkHours)} · ${clock(plan.mixAt)} → ${clock(plan.ballAt)}</span></div>`,
-    `<div class="timeline-item"><b>KULKI · ZAMKNIĘTE KUWETY</b><span>${plan.fridgeAt?formatDuration(plan.ballRoomHoursMin):durationRange(plan.ballRoomHoursMin,plan.ballRoomHoursMax)}${plan.fridgeAt?` · do ${clock(plan.fridgeAt)}`:" · do użycia"}</span></div>`,
-    `<div class="timeline-item"><b>KULKI · LODÓWKA</b><span>${plan.fridgeAt?`plan ${formatDuration(plan.plannedFridgeHours)} · szczyt ${durationRange(plan.fridgeHoursMin,plan.fridgeHoursMax)} · ${fmt(state.coldTemp)}°C`:"bez chłodzenia"}</span></div>`,
-    `<div class="timeline-item"><b>PO WYJĘCIU · BLAT</b><span>${plan.fridgeAt?`plan ${formatDuration(plan.plannedWarmupHours)} · szczyt ${durationRange(plan.warmupHoursMin,plan.warmupHoursMax)}`:"nie dotyczy"}</span></div>`,
-    `<div class="timeline-item"><b>UŻYCIE · OKNO</b><span>${windowText}</span></div>`,
-    `<div class="timeline-item overproof-timeline"><b>PRZEFERMENTOWANIE</b><span>ryzyko od ${formatMoment(plan.overproofAtMin)} · wysokie po ${formatMoment(plan.overproofAtMax)}</span></div>`
+    timelineButton("bulk","MASA PRZED KULKOWANIEM",`${formatDuration(plan.bulkHours)} · ${clock(plan.mixAt)} → ${clock(plan.ballAt)}`),
+    timelineButton("bench","KULKI · ZAMKNIĘTE KUWETY",`${plan.fridgeAt?formatDuration(plan.ballRoomHoursMin):durationRange(plan.ballRoomHoursMin,plan.ballRoomHoursMax)}${plan.fridgeAt?` · do ${clock(plan.fridgeAt)}`:" · do użycia"}`),
+    timelineButton("cold","KULKI · LODÓWKA",`${plan.fridgeAt?`plan ${formatDuration(plan.plannedFridgeHours)} · szczyt ${durationRange(plan.fridgeHoursMin,plan.fridgeHoursMax)} · ${fmt(state.coldTemp)}°C`:"bez chłodzenia"}`),
+    timelineButton("warmup","PO WYJĘCIU · BLAT",`${plan.fridgeAt?`plan ${formatDuration(plan.plannedWarmupHours)} · szczyt ${durationRange(plan.warmupHoursMin,plan.warmupHoursMax)}`:"nie dotyczy"}`),
+    timelineButton("peak","UŻYCIE · OKNO",windowText),
+    timelineButton("overproof","PRZEFERMENTOWANIE",`ryzyko od ${formatMoment(plan.overproofAtMin)} · wysokie po ${formatMoment(plan.overproofAtMax)}`,"overproof-timeline")
   ];
   $("timeline-labels").innerHTML=items.join("");
 
   const left=8,right=512,top=9,rowHeight=18,barHeight=10,start=plan.mixAt,end=plan.displayEnd,span=Math.max(1,(end-start)/hourMs);
   const xFor=date=>left+Math.max(0,Math.min(1,(date-start)/(span*hourMs)))*(right-left);
-  const bar=(a,b,row,color)=>{if(!a||!b||b<=a)return"";const x1=xFor(a),x2=xFor(b);return`<rect class="timeline-bar ${color}" x="${x1.toFixed(1)}" y="${(top+row*rowHeight).toFixed(1)}" width="${Math.max(1,x2-x1).toFixed(1)}" height="${barHeight}" rx="5"/>`};
+  const bar=(a,b,row,color,detail)=>{if(!a||!b||b<=a)return"";const x1=xFor(a),x2=xFor(b);return`<rect class="timeline-bar ${color} chart-segment ${selectedFermentationDetail===detail?"is-selected":""}" data-detail="${detail}" role="button" tabindex="0" aria-pressed="${selectedFermentationDetail===detail}" aria-label="Pokaż szczegóły: ${detail}" x="${x1.toFixed(1)}" y="${(top+row*rowHeight).toFixed(1)}" width="${Math.max(1,x2-x1).toFixed(1)}" height="${barHeight}" rx="5"/>`};
   const middle=(a,b)=>a&&b?new Date((a.getTime()+b.getTime())/2):null;
   const takeOutMiddle=plan.plannedTakeOutAt||middle(plan.takeOutAtMin,plan.takeOutAtMax),readyMiddle=plan.plannedFinishAt||middle(plan.readyAtMin,plan.readyAtMax);
   const markerDates=[plan.ballAt,plan.fridgeAt,takeOutMiddle,plan.readyAtMin,plan.readyAtMax].filter(Boolean);
   const markerLines=markerDates.map(date=>`<line class="timeline-marker" x1="${xFor(date).toFixed(1)}" x2="${xFor(date).toFixed(1)}" y1="${top-2}" y2="${top+rowHeight*4-4}"/>`).join("");
   const overproofMarkers=[plan.overproofAtMin,plan.overproofAtMax].map((date,index)=>`<line class="timeline-overproof-marker ${index?"late":"early"}" x1="${xFor(date).toFixed(1)}" x2="${xFor(date).toFixed(1)}" y1="${top-2}" y2="${top+rowHeight*4-4}"/>`).join("");
-  const tracks=Array.from({length:4},(_,row)=>`<rect class="timeline-track" x="${left}" y="${top+row*rowHeight}" width="${right-left}" height="${barHeight}" rx="5"/>`).join("");
-  const bulk=bar(plan.mixAt,plan.ballAt,0,"room");
-  const ballBench=bar(plan.ballAt,plan.fridgeAt||plan.readyAtMin,1,"room");
-  const cold=plan.fridgeAt?bar(plan.fridgeAt,takeOutMiddle,2,"cold"):"";
-  const warm=plan.fridgeAt?bar(takeOutMiddle,readyMiddle,3,"room"):"";
-  const overproofBand=`<rect class="timeline-overproof-band" x="${xFor(plan.overproofAtMin).toFixed(1)}" y="${top-2}" width="${Math.max(1,xFor(plan.displayEnd)-xFor(plan.overproofAtMin)).toFixed(1)}" height="${rowHeight*4-4}" rx="3"/>`;
-  const peakBand=`<rect class="timeline-peak-band" x="${xFor(plan.readyAtMin).toFixed(1)}" y="${top-2}" width="${Math.max(3,xFor(plan.readyAtMax)-xFor(plan.readyAtMin)).toFixed(1)}" height="${rowHeight*4-4}" rx="3"/>`;
-  $("fermentation-chart").innerHTML=`<svg viewBox="0 0 520 88" preserveAspectRatio="none" role="img" aria-label="Oś czasu fermentacji od wyrobienia do okna użycia ${windowText}, potem orientacyjne ryzyko przefermentowania od ${formatMoment(plan.overproofAtMin)}">${tracks}${overproofBand}${peakBand}${bulk}${ballBench}${cold}${warm}${markerLines}${overproofMarkers}</svg>`;
+  const rowDetails=["bulk","bench","cold","warmup"];
+  const tracks=Array.from({length:4},(_,row)=>`<rect class="timeline-track" x="${left}" y="${top+row*rowHeight}" width="${right-left}" height="${barHeight}" rx="5"/><rect class="timeline-hit-area" data-detail="${rowDetails[row]}" role="button" tabindex="0" aria-pressed="${selectedFermentationDetail===rowDetails[row]}" aria-label="Pokaż szczegóły etapu ${rowDetails[row]}" x="${left}" y="${top+row*rowHeight-4}" width="${right-left}" height="${barHeight+8}" rx="7"/>`).join("");
+  const bulk=bar(plan.mixAt,plan.ballAt,0,"room","bulk");
+  const ballBench=bar(plan.ballAt,plan.fridgeAt||plan.readyAtMin,1,"room","bench");
+  const cold=plan.fridgeAt?bar(plan.fridgeAt,takeOutMiddle,2,"cold","cold"):"";
+  const warm=plan.fridgeAt?bar(takeOutMiddle,readyMiddle,3,"room","warmup"):"";
+  const overproofBand=`<rect class="timeline-overproof-band ${selectedFermentationDetail==="overproof"?"is-selected":""}" data-detail="overproof" role="button" tabindex="0" aria-pressed="${selectedFermentationDetail==="overproof"}" aria-label="Pokaż szczegóły ryzyka przefermentowania" x="${xFor(plan.overproofAtMin).toFixed(1)}" y="${top-2}" width="${Math.max(1,xFor(plan.displayEnd)-xFor(plan.overproofAtMin)).toFixed(1)}" height="${rowHeight*4-4}" rx="3"/>`;
+  const peakBand=`<rect class="timeline-peak-band ${selectedFermentationDetail==="peak"?"is-selected":""}" data-detail="peak" role="button" tabindex="0" aria-pressed="${selectedFermentationDetail==="peak"}" aria-label="Pokaż szczegóły szczytu i okna użycia" x="${xFor(plan.readyAtMin).toFixed(1)}" y="${top-2}" width="${Math.max(3,xFor(plan.readyAtMax)-xFor(plan.readyAtMin)).toFixed(1)}" height="${rowHeight*4-4}" rx="3"/>`;
+  $("fermentation-chart").innerHTML=`<svg viewBox="0 0 520 88" preserveAspectRatio="none" role="group" aria-label="Klikalna oś czasu fermentacji od wyrobienia do ryzyka przefermentowania">${tracks}${overproofBand}${peakBand}${bulk}${ballBench}${cold}${warm}${markerLines}${overproofMarkers}</svg>`;
+  renderFermentationDetail();
 }
 function renderPresets(){
   $("recipe-cards").innerHTML=presets.map(p=>`<button type="button" class="recipe-card ${activePreset===p.id?"selected":""}" data-preset="${p.id}" style="--card-accent:${p.id==="teglia"?"#bdca8d":p.id==="pala"?"#a69b70":"#e47e56"}"><span class="recipe-card-icon">${p.icon}</span><span><b>${p.name}</b><small>${p.subtitle}</small></span><svg class="card-arrow"><use href="#i-arrow" /></svg></button>`).join("");
@@ -396,6 +419,28 @@ function init(){
   $("reset-button").addEventListener("click",()=>{loadedRecipe=null;state={...defaults};initializeSchedule();activePreset="napoli";setInputs();renderPresets();renderFlourCards();calculate();toast("Przywrócono klasyczną recepturę neapolitańską.")});
   $("copy-button").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(getRecipeText());toast("Lista składników skopiowana.")}catch{toast("Kopiowanie niedostępne — zaznacz i skopiuj recepturę ręcznie.")}});
   $("print-button").addEventListener("click",()=>window.print());
+  const activateFermentationDetail=event=>{
+    const trigger=event.target.closest?.("[data-detail]");
+    if(!trigger)return;
+    if(event.type==="keydown"){
+      if(event.key!=="Enter"&&event.key!==" ")return;
+      event.preventDefault();
+    }
+    selectedFermentationDetail=trigger.dataset.detail;
+    renderFermentationDetail();
+  };
+  ["fermentation-chart","timeline-labels"].forEach(id=>{
+    $(id).addEventListener("click",activateFermentationDetail);
+    $(id).addEventListener("keydown",activateFermentationDetail);
+  });
+  $("fermentation-detail-close").addEventListener("click",()=>{
+    selectedFermentationDetail="";
+    $("fermentation-detail").hidden=true;
+    document.querySelectorAll("[data-detail]").forEach(element=>{
+      element.classList.remove("is-selected");
+      element.setAttribute("aria-pressed","false");
+    });
+  });
   const menu=$("mobile-menu");menu.addEventListener("click",()=>{const nav=document.querySelector(".main-nav");const open=nav.classList.toggle("open");menu.setAttribute("aria-expanded",String(open))});
   document.querySelectorAll(".main-nav a").forEach(link=>link.addEventListener("click",()=>{document.querySelector(".main-nav").classList.remove("open");menu.setAttribute("aria-expanded","false")}));
   window.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){event.preventDefault();$("flour-search").focus();$("maki").scrollIntoView({behavior:"smooth",block:"start"})}});
