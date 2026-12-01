@@ -54,8 +54,3 @@ self.addEventListener("fetch", event => {
       .catch(async () => (await caches.match(request)) || Response.error())
   );
 });
-
-
-
-
-
