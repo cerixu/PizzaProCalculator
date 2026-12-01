@@ -42,10 +42,10 @@ const leavenChoices=[
   {id:"molino",title:"Molino Grassi",detail:"Lievito Madre · suszone"}
 ];
 const leavenInfo={
-  fresh:{label:"Drożdże świeże",caption:"delikatna fermentacja · klasyka",dose:"Ilość drożdży",unit:"% mąki",note:"Świeże drożdże rozpuść w chłodnej wodzie. Przy długim chłodzie lepiej zacząć od małej dawki."},
-  dry:{label:"Drożdże suszone",caption:"wygodnie i precyzyjnie",dose:"Ilość drożdży",unit:"% mąki",note:"Drożdże instant można wymieszać z mąką. Suche aktywne mogą wymagać wcześniejszego rozpuszczenia — sprawdź opakowanie."},
-  starter:{label:"Aktywny zakwas 100%",caption:"żywy, dokarmiony zakwas",dose:"Zakwas na mąkę",unit:"% mąki",note:"Zakwas 100% hydracji zawiera tyle samo mąki co wody. Użyj aktywnego zakwasu w szczycie wzrostu; jego tempo jest zmienne."},
-  molino:{label:"Molino Grassi · Lievito Madre",caption:"suszone madre + drożdże",dose:"Produkt na mąkę",unit:"% mąki",note:"Punkt startowy długiego chłodzenia: <strong>0,65% przy 48 h</strong> — według Twojej praktyki. Producent podaje 4%; wpisz własną dawkę i oceniaj wzrost. To suszony produkt, nie żywy zakwas."}
+  fresh:{label:"Drożdże świeże",caption:"delikatna fermentacja · klasyka",dose:"Drożdże świeże na mąkę",unit:"% mąki",note:"Świeże drożdże rozpuść w chłodnej wodzie. Przy długim chłodzie lepiej zacząć od małej dawki."},
+  dry:{label:"Drożdże suszone",caption:"wygodnie i precyzyjnie",dose:"Drożdże suszone na mąkę",unit:"% mąki",note:"Drożdże instant można wymieszać z mąką. Suche aktywne mogą wymagać wcześniejszego rozpuszczenia — sprawdź opakowanie."},
+  starter:{label:"Aktywny zakwas 100%",caption:"żywy, dokarmiony zakwas",dose:"Aktywny zakwas na mąkę",unit:"% mąki",note:"Zakwas 100% hydracji zawiera tyle samo mąki co wody. Użyj aktywnego zakwasu w szczycie wzrostu; jego tempo jest zmienne."},
+  molino:{label:"Molino Grassi · Lievito Madre",caption:"suszone madre + drożdże",dose:"Lievito Madre na mąkę",unit:"% mąki",note:"Punkt startowy długiego chłodzenia: <strong>0,65% przy 48 h</strong> — według Twojej praktyki. Producent podaje 4%; wpisz własną dawkę i oceniaj wzrost. To suszony produkt, nie żywy zakwas."}
 };
 
 const methodTemplates=[

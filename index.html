@@ -104,13 +104,15 @@
                 <label class="field-card"><span>Cukier <b title="Cukier nie jest konieczny. Ma sens głównie w chłodniejszym piekarniku lub wybranych stylach." aria-label="Informacja o cukrze">?</b></span><span class="input-with-unit"><input id="sugar" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="0" /><small>%</small></span><span class="field-hint">Przyspiesza rumienienie w chłodnym piekarniku.</span></label>
               </div>
             </div>
-            <div class="field-group"><div class="group-title"><span>WYBIERZ MĄKĘ I ZACZYN</span><span class="group-note">oba możesz zmienić</span></div>
-              <label class="field-card select-card flour-base-field"><span>Mąka bazowa</span><select id="flourSelect" aria-label="Wybierz główną mąkę"></select><span class="select-caption" id="flour-select-caption"></span></label>
-              <div class="leaven-picker-wrap"><div class="leaven-picker-title">Drożdże lub zakwas <small>Wybierz jedną opcję</small></div><div class="leaven-picker" id="leaven-picker" role="group" aria-label="Wybierz drożdże lub zakwas"></div></div>
+            <div class="field-group flour-group"><div class="group-title"><span>MĄKI DO CIASTA</span><span class="group-note">bazowa + opcjonalna mieszanka</span></div>
               <div class="blend-fields" id="blend-fields">
+                <label class="field-card select-card flour-base-field"><span>Mąka bazowa</span><select id="flourSelect" aria-label="Wybierz mąkę bazową"></select><span class="select-caption" id="flour-select-caption"></span></label>
                 <label class="field-card select-card"><span>Mąka dodatkowa · opcjonalnie</span><select id="blendFlour" aria-label="Dodaj drugą mąkę do mieszanki"></select><span class="select-caption" id="blend-caption">Przy mące pełnoziarnistej zacznij od małego udziału.</span></label>
-                <label class="field-card blend-dose-card" id="blend-dose-card" hidden><span>Udział mąki dodatkowej</span><span class="input-with-unit"><input id="blendPct" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="10" /><small>% mąki</small></span><span class="field-hint">Procent całej mąki w recepturze.</span></label>
+                <label class="field-card blend-dose-card" id="blend-dose-card" hidden><span>Udział mąki dodatkowej</span><span class="input-with-unit"><input id="blendPct" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="10" /><small>% całej mąki</small></span><span class="field-hint">Ile tej mąki dodać do mieszanki.</span></label>
               </div>
+            </div>
+            <div class="field-group leaven-group"><div class="group-title"><span>DROŻDŻE I ZACZYNY</span><span class="group-note">wybierz jeden rodzaj</span></div>
+              <div class="leaven-picker-wrap"><div class="leaven-picker" id="leaven-picker" role="group" aria-label="Wybierz drożdże lub zakwas"></div></div>
               <div class="leaven-row"><label class="leaven-dose field-card"><span id="leaven-dose-label">Ilość drożdży</span><span class="input-with-unit"><input id="leavenPct" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="0,07" /><small id="leaven-dose-unit">% mąki</small></span></label><div class="leaven-note" id="leaven-note"><span class="note-icon">↳</span><span></span></div></div>
             </div>
             <div class="field-group final-group"><div class="group-title"><span>OŚ CZASU CIASTA</span><span class="group-note">wpisz czasy, policzę etapy</span></div>

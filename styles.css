@@ -144,6 +144,11 @@
 .stage-fields .field-card>span:first-child small{display:block;margin-left:4px;color:#76786d;font-size:8px;text-align:right;white-space:nowrap}
 .schedule-example{margin:11px 0 0;padding:9px 10px;border-left:2px solid #bdca8d;background:#20231f;color:#b9b8ac;font-size:9px;line-height:1.5}
 .schedule-hint{margin-top:7px}
+.flour-base-field{margin:0}
+.blend-fields,.blend-fields.has-blend{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}
+.blend-dose-card{grid-column:1/-1}
+.leaven-picker-wrap{margin-top:0}
+@media(max-width:760px){.blend-fields,.blend-fields.has-blend{grid-template-columns:1fr}}
 @media(max-width:760px){.time-field input{font-size:16px}.stage-fields{grid-template-columns:1fr}.temperature-fields{grid-template-columns:1fr 1fr}.timeline-labels{grid-template-columns:1fr 1fr}.chart-total b#peak-window{max-width:170px;font-size:10px}}
 @media(max-width:760px){.stage-fields{grid-template-columns:1fr 1fr}.stage-fields .time-field:first-child{grid-column:1/-1}.stage-fields .field-card{padding:9px}.stage-fields .field-card>span:first-child{font-size:9px;min-height:32px}.stage-fields .input-with-unit input{font-size:19px}}
 
