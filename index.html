@@ -105,10 +105,8 @@
               </div>
             </div>
             <div class="field-group"><div class="group-title"><span>WYBIERZ MĄKĘ I ZACZYN</span><span class="group-note">oba możesz zmienić</span></div>
-              <div class="split-fields select-fields">
-                <label class="field-card select-card"><span>Mąka bazowa</span><select id="flourSelect" aria-label="Wybierz główną mąkę"></select><span class="select-caption" id="flour-select-caption"></span></label>
-                <label class="field-card select-card"><span>Rodzaj fermentacji</span><select id="leavenSelect" aria-label="Wybierz rodzaj fermentacji"><option value="fresh">Drożdże świeże</option><option value="dry">Drożdże suszone</option><option value="starter">Aktywny zakwas 100%</option><option value="molino">Molino Grassi · Lievito Madre</option></select><span class="select-caption" id="leaven-caption"></span></label>
-              </div>
+              <label class="field-card select-card flour-base-field"><span>Mąka bazowa</span><select id="flourSelect" aria-label="Wybierz główną mąkę"></select><span class="select-caption" id="flour-select-caption"></span></label>
+              <div class="leaven-picker-wrap"><div class="leaven-picker-title">Drożdże lub zakwas <small>Wybierz jedną opcję</small></div><div class="leaven-picker" id="leaven-picker" role="group" aria-label="Wybierz drożdże lub zakwas"></div></div>
               <div class="blend-fields" id="blend-fields">
                 <label class="field-card select-card"><span>Mąka dodatkowa · opcjonalnie</span><select id="blendFlour" aria-label="Dodaj drugą mąkę do mieszanki"></select><span class="select-caption" id="blend-caption">Przy mące pełnoziarnistej zacznij od małego udziału.</span></label>
                 <label class="field-card blend-dose-card" id="blend-dose-card" hidden><span>Udział mąki dodatkowej</span><span class="input-with-unit"><input id="blendPct" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="10" /><small>% mąki</small></span><span class="field-hint">Procent całej mąki w recepturze.</span></label>
@@ -171,6 +169,7 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </body>
 </html>
+
 
 
 

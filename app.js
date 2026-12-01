@@ -35,6 +35,12 @@ const presets = [
 ];
 
 const defaults={ballCount:4,ballWeight:250,hydration:62,salt:2.8,oil:0,sugar:0,flour:"caputo",blendFlour:"",blendPct:0,leaven:"fresh",leavenPct:.07,mixAt:"",ballAt:"",fridgeAt:null,coldTemp:4,roomTemp:21};
+const leavenChoices=[
+  {id:"fresh",title:"Świeże",detail:"Rozpuść w wodzie"},
+  {id:"dry",title:"Suszone",detail:"Instant · dawka ok. 1/3"},
+  {id:"starter",title:"Zakwas aktywny",detail:"100% hydracji · żywy"},
+  {id:"molino",title:"Molino Grassi",detail:"Lievito Madre · suszone"}
+];
 const leavenInfo={
   fresh:{label:"Drożdże świeże",caption:"delikatna fermentacja · klasyka",dose:"Ilość drożdży",unit:"% mąki",note:"Świeże drożdże rozpuść w chłodnej wodzie. Przy długim chłodzie lepiej zacząć od małej dawki."},
   dry:{label:"Drożdże suszone",caption:"wygodnie i precyzyjnie",dose:"Ilość drożdży",unit:"% mąki",note:"Drożdże instant można wymieszać z mąką. Suche aktywne mogą wymagać wcześniejszego rozpuszczenia — sprawdź opakowanie."},
@@ -88,8 +94,9 @@ function getFlour(id){return flours.find(f=>f.id===id)||flours[0]}
 function getLeaven(){return leavenInfo[state.leaven]||leavenInfo.fresh}
 function parseLocalizedNumber(value){const normalized=String(value).trim().replace(/\s/g,"").replace(",",".");if(!normalized||normalized==="."||normalized==="-"||normalized==="-.")return NaN;return Number(normalized)}
 function formatLocalizedNumber(value){return new Intl.NumberFormat("pl-PL",{useGrouping:false,maximumFractionDigits:2}).format(value)}
-function readForm(){for(const id of inputIds)state[id]=parseLocalizedNumber($(id).value);for(const id of ["mixAt","ballAt","fridgeAt"])state[id]=$(id).value;state.flour=$("flourSelect").value;state.blendFlour=$("blendFlour").value;state.leaven=$("leavenSelect").value;}
-function setInputs(){$("flourSelect").value=state.flour;$("blendFlour").value=state.blendFlour;$("leavenSelect").value=state.leaven;for(const id of inputIds)$(id).value=decimalInputIds.includes(id)?formatLocalizedNumber(state[id]):state[id];for(const id of ["mixAt","ballAt","fridgeAt"])$(id).value=state[id]||""}
+function readForm(){for(const id of inputIds)state[id]=parseLocalizedNumber($(id).value);for(const id of ["mixAt","ballAt","fridgeAt"])state[id]=$(id).value;state.flour=$("flourSelect").value;state.blendFlour=$("blendFlour").value;}
+function renderLeavenChoices(){$("leaven-picker").innerHTML=leavenChoices.map(choice=>`<button class="leaven-choice ${state.leaven===choice.id?"selected":""}" type="button" data-leaven="${choice.id}" aria-pressed="${state.leaven===choice.id}"><span class="leaven-choice-check">${state.leaven===choice.id?"✓":""}</span><b>${choice.title}</b><small>${choice.id==="molino"?`${choice.detail} · start 0,65%`:choice.detail}</small></button>`).join("");document.querySelectorAll(".leaven-choice").forEach(button=>button.addEventListener("click",()=>{const type=button.dataset.leaven;if(state.leaven===type)return;state.leaven=type;const freshReference=1.5*(state.hydration/100)/10;state.leavenPct=type==="starter"?8:type==="molino"?0.65:type==="dry"?Math.round(freshReference/3*100)/100:Math.round(freshReference*100)/100;$("leavenPct").value=formatLocalizedNumber(state.leavenPct);activePreset=null;renderLeavenChoices();renderPresets();calculate()}))}
+function setInputs(){$("flourSelect").value=state.flour;$("blendFlour").value=state.blendFlour;renderLeavenChoices();for(const id of inputIds)$(id).value=decimalInputIds.includes(id)?formatLocalizedNumber(state[id]):state[id];for(const id of ["mixAt","ballAt","fridgeAt"])$(id).value=state[id]||""}
 function fmt(n,d=0){return new Intl.NumberFormat("pl-PL",{minimumFractionDigits:d,maximumFractionDigits:d}).format(n)}
 function grams(n){return n<1?fmt(n,2):fmt(Math.round(n))}
 function normalizeState(){state.ballCount=Math.round(safeNumber("ballCount",1,500,4));state.ballWeight=Math.round(safeNumber("ballWeight",1,2000,250));state.hydration=safeNumber("hydration",45,90,62);state.salt=safeNumber("salt",1.5,4,2.8);state.oil=safeNumber("oil",0,10,0);state.sugar=safeNumber("sugar",0,8,0);state.blendPct=safeNumber("blendPct",0,60,0);state.leavenPct=safeNumber("leavenPct",.01,40,.07);state.coldTemp=safeNumber("coldTemp",1,12,4);state.roomTemp=safeNumber("roomTemp",16,30,21);for(const id of decimalInputIds)state[id]=Number(state[id].toFixed(2));if(!flours.some(f=>f.id===state.flour&&f.baseDough!==false&&!f.blendOnly))state.flour="caputo";if(!flours.some(f=>f.id===state.blendFlour&&f.baseDough!==false)||state.blendFlour===state.flour)state.blendFlour="";if(!state.blendFlour)state.blendPct=0}
@@ -182,10 +189,10 @@ function calculate(){
   items.push({name:leavenName,amount:leaven,color:"#d28a68",note:starter?"100% hydracji":""});
   $("result-count").textContent=fmt(count);$("result-ball-weight").textContent=fmt(ball);$("result-total").innerHTML=`${fmt(target)} <small>g</small>`;$("result-flour-label").textContent=state.blendFlour?`${fmt(100-state.blendPct)}% ${flourData.name} + ${fmt(state.blendPct)}% ${blendData.name}`:`Mąka ${flourData.name}`;
   $("ingredient-list").innerHTML=items.map((item,i)=>`<li class="ingredient-row"><span class="ingredient-name"><i class="ingredient-dot" style="background:${item.color}"></i>${item.name}${item.note?`<span class="secondary">${item.note}</span>`:""}</span><strong>${grams(item.amount)} <small>g</small></strong></li>`).join("");
-  $("leavenSelect").value=state.leaven;$("flourSelect").value=state.flour;$("blendFlour").value=state.blendFlour;$("blend-dose-card").hidden=!state.blendFlour;$("blend-fields").classList.toggle("has-blend",Boolean(state.blendFlour));
+  $("flourSelect").value=state.flour;$("blendFlour").value=state.blendFlour;$("blend-dose-card").hidden=!state.blendFlour;$("blend-fields").classList.toggle("has-blend",Boolean(state.blendFlour));
   $("flour-select-caption").textContent=`${flourData.origin} · ${flourData.strength}${flourData.proofHours?` · ${flourData.proofHours.label}`:""}`;
   $("blend-caption").textContent=state.blendFlour?`${blendData.origin} · ${fmt(state.blendPct)}% całej mąki.`:"Bez mieszanki dodatkowej.";
-  $("leaven-caption").textContent=leavenData.caption;$("leaven-dose-label").textContent=leavenData.dose;$("leaven-dose-unit").textContent=leavenData.unit;$("leaven-note").querySelector("span:last-child").innerHTML=leavenData.note;
+  $("leaven-dose-label").textContent=leavenData.dose;$("leaven-dose-unit").textContent=leavenData.unit;$("leaven-note").querySelector("span:last-child").innerHTML=leavenData.note;
   updateChart();updateInsight(flour,starter);updateDoughAdvice();renderMethod();
   try{localStorage.setItem("pizzalab-recipe",JSON.stringify(state))}catch{}
 }
@@ -361,7 +368,6 @@ function init(){
   document.querySelectorAll("[data-clear-time]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.clearTime;state[id]="";$(id).value="";activePreset=null;renderPresets();calculate()}));
   $("flourSelect").addEventListener("change",()=>{state.flour=$("flourSelect").value;if(state.blendFlour===state.flour){state.blendFlour="";state.blendPct=0}renderFlourOptions();activePreset=null;renderPresets();renderFlourCards();calculate()});
   $("blendFlour").addEventListener("change",()=>{state.blendFlour=$("blendFlour").value;state.blendPct=state.blendFlour?(state.blendPct||10):0;$("blendPct").value=formatLocalizedNumber(state.blendPct);activePreset=null;renderFlourCards();renderPresets();calculate()});
-  $("leavenSelect").addEventListener("change",()=>{state.leaven=$("leavenSelect").value;const freshReference=1.5*(state.hydration/100)/10;state.leavenPct=state.leaven==="starter"?8:state.leaven==="molino"?0.65:state.leaven==="dry"?Math.round(freshReference/3*100)/100:Math.round(freshReference*100)/100;$("leavenPct").value=formatLocalizedNumber(state.leavenPct);activePreset=null;renderPresets();calculate()});
   $("flour-search").addEventListener("input",renderFlourCards);
   document.querySelectorAll(".filter-chip").forEach(button=>button.addEventListener("click",()=>{activeFilter=button.dataset.filter;document.querySelectorAll(".filter-chip").forEach(b=>b.classList.toggle("active",b===button));renderFlourCards()}));
   $("reset-button").addEventListener("click",()=>{state={...defaults};initializeSchedule();activePreset="napoli";setInputs();renderPresets();renderFlourCards();calculate();toast("Przywrócono klasyczną recepturę neapolitańską.")});
@@ -378,6 +384,7 @@ function init(){
   if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(()=>{});
 }
 init();
+
 
 
 
