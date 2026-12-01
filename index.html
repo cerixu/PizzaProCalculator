@@ -115,10 +115,21 @@
               <div class="leaven-picker-wrap"><div class="leaven-picker" id="leaven-picker" role="group" aria-label="Wybierz drożdże lub zakwas"></div></div>
               <div class="leaven-row"><label class="leaven-dose field-card"><span id="leaven-dose-label">Ilość drożdży</span><span class="input-with-unit"><input id="leavenPct" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="0,07" /><small id="leaven-dose-unit">% mąki</small></span></label><div class="leaven-note" id="leaven-note"><span class="note-icon">↳</span><span></span></div></div>
             </div>
-            <div class="field-group final-group"><div class="group-title"><span>OŚ CZASU CIASTA</span><span class="group-note">wpisz czasy, policzę etapy</span></div>
+            <div class="field-group final-group"><div class="group-title"><span>OŚ CZASU CIASTA</span><span class="group-note">zapisz faktyczny etap jednym stuknięciem</span></div>
+              <section class="actual-stage-panel" aria-label="Szybkie zapisywanie etapów ciasta">
+                <div class="actual-stage-heading"><span class="actual-stage-icon">◷</span><div><b>Co dzieje się z ciastem?</b><small>Opóźnił Ci się plan? Zapisz, co robisz teraz — przeliczę dalsze godziny.</small></div></div>
+                <div class="actual-stage-actions">
+                  <button type="button" class="actual-stage-button actual-stage-primary" data-stage-action="bench"><span>①</span><b>Masa na blacie</b><small>wyjęta z dzieży · teraz</small></button>
+                  <button type="button" class="actual-stage-button" data-stage-action="ball"><span>②</span><b>Skulkowane</b><small>teraz</small></button>
+                  <button type="button" class="actual-stage-button" data-stage-action="fridge"><span>③</span><b>Do lodówki</b><small>teraz · 48 h, jeśli 0</small></button>
+                  <button type="button" class="actual-stage-button" data-stage-action="takeout"><span>④</span><b>Wyjęte z lodówki</b><small>teraz</small></button>
+                </div>
+                <p class="actual-stage-feedback" id="actual-stage-feedback" aria-live="polite">Nie musisz trafić w planowaną godzinę. Zapisuj rzeczywiste etapy, a model uwzględni opóźnienie.</p>
+                <p class="actual-stage-advice"><b>Gdy coś się opóźnia:</b> nie cofaj godziny wyrobienia i nie dosypuj drożdży ani mąki. Trzymaj masę przykrytą. Chłodzenie spowalnia fermentację, ale jej nie cofa; po kulkowaniu skróć dalszy czas na blacie, jeśli kulki szybko rosną. Oceniaj je po objętości i sprężystości.</p>
+              </section>
               <div class="stage-fields">
                 <div class="field-card time-field"><div class="time-field-head"><label for="mixAt">Wyrobione · data i godzina</label><button class="time-now" type="button" data-set-now="mixAt">teraz</button></div><input id="mixAt" type="datetime-local" /></div>
-                <label class="field-card"><span>Odpoczynek masy przed kulkowaniem</span><span class="input-with-unit"><input id="bulkRestMinutes" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="120" /><small>min</small></span></label>
+                <label class="field-card"><span>Odpoczynek masy na blacie przed kulkowaniem</span><span class="input-with-unit"><input id="bulkRestMinutes" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="120" /><small>min</small></span></label>
                 <label class="field-card"><span>Kulki na blacie przed lodówką</span><span class="input-with-unit"><input id="roomBeforeFridgeHours" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="0" /><small>h</small></span></label>
                 <label class="field-card"><span>Planowany czas w lodówce <small>0 = bez chłodzenia</small></span><span class="input-with-unit"><input id="fridgeDurationHours" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="0" /><small>h</small></span></label>
                 <label class="field-card"><span>Blat po wyjęciu z lodówki</span><span class="input-with-unit"><input id="warmupHours" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="1,5" /><small>h</small></span></label>

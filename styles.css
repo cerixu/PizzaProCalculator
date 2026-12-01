@@ -235,3 +235,23 @@
 .fermentation-detail-stat span{font-size:8px;color:#82847a}
 .fermentation-detail-stat b{margin-top:3px;font-size:10px;color:#deddd2;line-height:1.35;overflow-wrap:anywhere}
 @media(max-width:760px){.fermentation-detail{padding:12px}.fermentation-detail h4{font-size:17px}.fermentation-detail p{font-size:11px}.fermentation-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.fermentation-detail-stat span{font-size:9px}.fermentation-detail-stat b{font-size:11px}.chart-interaction-hint{font-size:10px}}
+
+.actual-stage-panel{margin:0 0 11px;padding:12px;border:1px solid #3b4235;border-radius:9px;background:linear-gradient(145deg,#22271f,#1b1e1a)}
+.actual-stage-heading{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.actual-stage-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#303925;color:#c5d59f;font-size:16px}
+.actual-stage-heading b,.actual-stage-heading small{display:block}
+.actual-stage-heading b{font-size:11px;color:#deddd2}
+.actual-stage-heading small{margin-top:2px;color:#999a8f;font-size:9px;line-height:1.45}
+.actual-stage-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.actual-stage-button{min-width:0;min-height:67px;padding:7px 8px;border:1px solid #393d34;border-radius:7px;background:#1d201c;text-align:left;cursor:pointer;transition:background .16s ease,border-color .16s ease,transform .16s ease}
+.actual-stage-button:hover{border-color:#788367;background:#282c24;transform:translateY(-1px)}
+.actual-stage-button:focus-visible{outline:2px solid #bdd29a;outline-offset:2px}
+.actual-stage-button>span{display:block;margin-bottom:3px;color:#bdd29a;font-family:var(--font-display);font-size:11px}
+.actual-stage-button b,.actual-stage-button small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.actual-stage-button b{color:#d8d6ca;font-size:9px;font-weight:600}
+.actual-stage-button small{margin-top:2px;color:#85877c;font-size:8px}
+.actual-stage-primary{border-color:#5c684c;background:#252b21}
+.actual-stage-feedback{margin:9px 0 0;color:#c3c6b6;font-size:9px;line-height:1.45}
+.actual-stage-advice{margin:9px 0 0;padding-top:8px;border-top:1px solid #363b31;color:#92958a;font-size:9px;line-height:1.5}
+.actual-stage-advice b{color:#d9d4c3;font-weight:600}
+@media(max-width:760px){.actual-stage-panel{padding:11px}.actual-stage-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.actual-stage-button{min-height:62px;padding:8px 9px}.actual-stage-button b{font-size:10px}.actual-stage-button small{font-size:9px}.actual-stage-feedback,.actual-stage-advice{font-size:10px;line-height:1.5}}
