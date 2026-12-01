@@ -284,3 +284,14 @@ html.atlas-view .atlas-back{display:inline-flex;align-items:center;gap:7px;margi
 html.atlas-view .atlas-back:hover{color:#e4ebd7}
 html.atlas-view .flour-intro{margin-bottom:20px}
 @media(max-width:760px){html.atlas-view #maki{min-height:calc(100vh - 66px);padding-top:24px}.atlas-back{margin-bottom:15px!important}.atlas-view .flour-grid{padding-bottom:30px}}
+.dough-manager{display:grid;justify-items:end;gap:6px;min-width:0}
+.dough-manager-controls{display:flex;align-items:end;gap:7px}
+.dough-select-wrap{display:grid;gap:3px;min-width:190px}
+.dough-select-wrap>span{color:#85877d;font-size:7px;font-weight:700;letter-spacing:.13em}
+.dough-select-wrap select{width:100%;height:36px;padding:0 28px 0 10px;border:1px solid #3a4035;border-radius:6px;background:#1b1e1a;color:#e3e1d7;font-size:10px;color-scheme:dark;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a3a494' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center}
+.dough-select-wrap select:focus-visible{outline:2px solid #bdd29a;outline-offset:2px}
+.new-dough-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:36px;padding:0 11px;border:1px solid #62704f;border-radius:6px;background:#293123;color:#d4dfbd;font-size:10px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background .16s ease,border-color .16s ease}
+.new-dough-button:hover{border-color:#9daf83;background:#343e2c}
+.new-dough-button:focus-visible{outline:2px solid #bdd29a;outline-offset:2px}
+.new-dough-button>span{font-size:15px;line-height:1}
+@media(max-width:760px){.dough-manager{width:100%;justify-items:stretch;gap:7px}.dough-manager-controls{width:100%;align-items:end}.dough-select-wrap{flex:1;min-width:0}.dough-select-wrap select{height:42px;font-size:12px}.new-dough-button{height:42px;padding:0 12px;font-size:11px}.dough-manager .live-state{margin:0}}

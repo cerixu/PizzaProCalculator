@@ -67,9 +67,20 @@ const troubles=[
 const $=id=>document.getElementById(id);
 const inputIds=["ballCount","ballWeight","hydration","salt","oil","sugar","blendPct","leavenPct","bulkRestMinutes","roomBeforeFridgeHours","fridgeDurationHours","warmupHours","coldTemp","roomTemp"];
 const decimalInputIds=["hydration","salt","oil","sugar","blendPct","leavenPct","bulkRestMinutes","roomBeforeFridgeHours","fridgeDurationHours","warmupHours","coldTemp","roomTemp"];
-let state={...defaults};let activePreset=null;let activeFilter="Wszystkie";let toastTimer;let loadedRecipe=null;let selectedFermentationDetail="";
-try{loadedRecipe=JSON.parse(localStorage.getItem("pizzalab-recipe")||"null");if(loadedRecipe)state={...state,...loadedRecipe}}catch{}
-activePreset=presets.find(p=>Object.entries(p.values).filter(([key])=>key!=="coldHours"&&key!=="roomHours").every(([key,value])=>state[key]===value))?.id||null;
+const doughStorageKey="pizzalab-doughs";
+let state={...defaults};let activePreset=null;let activeFilter="Wszystkie";let toastTimer;let loadedRecipe=null;let selectedFermentationDetail="";let doughBatches=[];let activeDoughId="";
+try{
+  const savedDoughStore=JSON.parse(localStorage.getItem(doughStorageKey)||"null");
+  if(savedDoughStore&&Array.isArray(savedDoughStore.items)&&savedDoughStore.items.length){
+    doughBatches=savedDoughStore.items.filter(item=>item&&item.id&&item.state&&typeof item.state==="object");
+    activeDoughId=doughBatches.some(item=>item.id===savedDoughStore.activeId)?savedDoughStore.activeId:doughBatches[0]?.id||"";
+    loadedRecipe=doughBatches.find(item=>item.id===activeDoughId)?.state||null;
+    if(loadedRecipe)state={...state,...loadedRecipe};
+  }
+}catch{}
+if(!loadedRecipe){try{loadedRecipe=JSON.parse(localStorage.getItem("pizzalab-recipe")||"null");if(loadedRecipe)state={...state,...loadedRecipe}}catch{}}
+function findMatchingPreset(values=state){return presets.find(p=>Object.entries(p.values).filter(([key])=>key!=="coldHours"&&key!=="roomHours").every(([key,value])=>values[key]===value))?.id||null}
+activePreset=findMatchingPreset();
 
 const hourMs=60*60*1000;
 function localDateTimeValue(date){return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16)}
@@ -209,7 +220,7 @@ function calculate(){
   $("blend-caption").textContent=state.blendFlour?`${blendData.origin} · ${fmt(state.blendPct)}% całej mąki.`:"Bez mieszanki dodatkowej.";
   $("leaven-dose-label").textContent=leavenData.dose;$("leaven-dose-unit").textContent=leavenData.unit;$("leaven-note").querySelector("span:last-child").innerHTML=leavenData.note;
   updateChart();updateInsight(flour,starter);updateDoughAdvice();renderMethod();renderStageUndoButton();
-  try{localStorage.setItem("pizzalab-recipe",JSON.stringify(state))}catch{}
+  persistDoughStore();
 }
 function updateInsight(flour,starter){
   const text=activePreset?presets.find(p=>p.id===activePreset)?.hint:null;
@@ -391,6 +402,11 @@ function renderTroubles(){
 }
 function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2200)}
 function renderStageUndoButton(){const button=$("undo-stage-action");if(!button)return;const record=state.stageUndo;button.hidden=!record;if(record)button.setAttribute("aria-label",`Cofnij ostatni etap: ${record.actionLabel}`)}
+function makeDoughRecord(values,index){const now=new Date(),dateLabel=new Intl.DateTimeFormat("pl-PL",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(now);return{id:`dough-${now.getTime()}-${Math.random().toString(36).slice(2,7)}`,name:`Ciasto ${index} · ${dateLabel}`,createdAt:now.toISOString(),updatedAt:now.toISOString(),state:{...values}}}
+function renderDoughPicker(){const select=$("dough-select");if(!select)return;select.innerHTML=doughBatches.map(batch=>`<option value="${batch.id}">${batch.name}</option>`).join("");select.value=activeDoughId}
+function persistDoughStore(){const active=doughBatches.find(batch=>batch.id===activeDoughId);if(active){active.state={...state};active.updatedAt=new Date().toISOString()}try{localStorage.setItem(doughStorageKey,JSON.stringify({activeId:activeDoughId,items:doughBatches}));localStorage.setItem("pizzalab-recipe",JSON.stringify(state))}catch{}}
+function switchDough(id){const batch=doughBatches.find(item=>item.id===id);if(!batch||id===activeDoughId)return;activeDoughId=id;loadedRecipe=batch.state;state={...defaults,...batch.state};activePreset=findMatchingPreset();selectedFermentationDetail="";initializeSchedule();normalizeState();setInputs();renderDoughPicker();renderPresets();renderFlourOptions();renderFlourCards();calculate();$("actual-stage-feedback").textContent=batch.state.bulkStartedAt?`Zapamiętano początek odpoczynku masy na blacie: ${formatMoment(parseLocalDateTime(batch.state.bulkStartedAt))}. Etap kulkowania wyliczam od tej chwili.`:"To osobne ciasto — jego receptura i fermentacja zapisują się niezależnie.";toast(`Otwarto ${batch.name}.`)}
+function createNewDough(){const batch=makeDoughRecord(defaults,doughBatches.length+1);doughBatches.push(batch);activeDoughId=batch.id;loadedRecipe=null;state={...defaults};activePreset=findMatchingPreset();selectedFermentationDetail="";initializeSchedule();normalizeState();setInputs();renderDoughPicker();renderPresets();renderFlourOptions();renderFlourCards();calculate();$("actual-stage-feedback").textContent="Nowe ciasto jest oddzielne od poprzednich. Stuknij „Wyrobione” po zakończeniu miesienia.";toast(`Utworzono ${batch.name}.`)}
 async function refreshApp(){const button=$("refresh-app"),label=button.querySelector("span");button.disabled=true;button.classList.add("refreshing");button.setAttribute("aria-label","Sprawdzam aktualizację aplikacji");if(label)label.textContent="Sprawdzam…";const update=async()=>{if(!("serviceWorker" in navigator))return;const registration=await navigator.serviceWorker.getRegistration();if(!registration)return;await registration.update();const worker=registration.installing;if(worker&&worker.state!=="activated")await new Promise(resolve=>{const timeout=setTimeout(resolve,2200);worker.addEventListener("statechange",()=>{if(worker.state==="activated"||worker.state==="redundant"){clearTimeout(timeout);resolve()}})})};await Promise.race([update().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,3000))]);window.location.reload()}
 function getRecipeText(){
   const flour=getFlour(state.flour),blend=getFlour(state.blendFlour),data=calculateData(),plan=calculateFermentationPlan();
@@ -413,6 +429,8 @@ function getRecipeText(){
 function calculateData(){const h=state.hydration/100,s=state.salt/100,o=state.oil/100,su=state.sugar/100,lev=state.leavenPct/100,total=state.ballCount*state.ballWeight,starter=state.leaven==="starter",flour=total/(1+h+s+o+su+(starter?0:lev)),starterFlour=starter?flour*lev/2:0,blendFlour=state.blendFlour?flour*state.blendPct/100:0;return{primaryFlour:flour-blendFlour-starterFlour,blendFlour,baseFlour:flour-starterFlour,water:flour*h-starterFlour,salt:flour*s,oil:flour*o,sugar:flour*su,leaven:flour*lev,leavenName:{fresh:"Drożdże świeże",dry:"Drożdże suszone",starter:"Aktywny zakwas",molino:"Molino Grassi Lievito Madre"}[state.leaven]}}
 function init(){
   initializeSchedule();normalizeState();renderFlourOptions();
+  if(!doughBatches.length){const first=makeDoughRecord(state,1);doughBatches.push(first);activeDoughId=first.id}
+  renderDoughPicker();
   setInputs();renderPresets();renderFlourCards();renderTroubles();calculate();
   if(state.bulkStartedAt)$("actual-stage-feedback").textContent=`Zapamiętano początek odpoczynku masy na blacie: ${formatMoment(parseLocalDateTime(state.bulkStartedAt))}. Etap kulkowania wyliczam od tej chwili.`;
   inputIds.forEach(id=>$(id).addEventListener("input",()=>{readForm();if(["bulkRestMinutes","roomBeforeFridgeHours","fridgeDurationHours"].includes(id))state.stageUndo=null;activePreset=null;renderPresets();renderFlourCards();calculate()}));
@@ -465,6 +483,8 @@ function init(){
   $("flour-search").addEventListener("input",renderFlourCards);
   document.querySelectorAll(".filter-chip").forEach(button=>button.addEventListener("click",()=>{activeFilter=button.dataset.filter;document.querySelectorAll(".filter-chip").forEach(b=>b.classList.toggle("active",b===button));renderFlourCards()}));
   $("reset-button").addEventListener("click",()=>{loadedRecipe=null;state={...defaults};initializeSchedule();activePreset="napoli";setInputs();renderPresets();renderFlourCards();calculate();toast("Przywrócono klasyczną recepturę neapolitańską.")});
+  $("dough-select").addEventListener("change",()=>switchDough($("dough-select").value));
+  $("new-dough-button").addEventListener("click",createNewDough);
   $("copy-button").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(getRecipeText());toast("Lista składników skopiowana.")}catch{toast("Kopiowanie niedostępne — zaznacz i skopiuj recepturę ręcznie.")}});
   $("print-button").addEventListener("click",()=>window.print());
   $("refresh-app").addEventListener("click",refreshApp);
