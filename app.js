@@ -144,9 +144,17 @@ function calculateFermentationPlan(){
   const hydrationEffect=Math.max(.92,Math.min(1.08,1+(state.hydration-hydrationMid)*.008));
   const activity=fermentationActivityRate()*saltEffect*hydrationEffect;
   const targetMin=baseMin*(1-uncertainty),targetMax=baseMax*(1+uncertainty);
+  // The overproof point is an explicitly approximate buffer beyond the latest ready estimate.
+  // W is only a rough structure proxy; high hydration and blends shorten the buffer.
+  const strengthTolerance=flourW===null?0:Math.max(-.07,Math.min(.07,(flourW-280)/850));
+  const hydrationPenalty=Math.min(.08,Math.max(0,state.hydration-hydrationRange[1])*.01);
+  const blendPenalty=state.blendFlour?Math.min(.06,state.blendPct/100*.15):0;
+  const structureTolerance=Math.max(.1,Math.min(.3,.22+strengthTolerance-hydrationPenalty-blendPenalty));
+  const overproofTargetMin=targetMax*(1+structureTolerance);
+  const overproofTargetMax=overproofTargetMin*(1+Math.max(.12,uncertainty*.6));
   const roomRate=tempRate(state.roomTemp)*activity,coldRate=tempRate(state.coldTemp)*activity,warmupHours=state.warmupHours;
   const hoursFrom=(a,b)=>(b-a)/hourMs;
-  let readyAtMin,readyAtMax,takeOutAtMin=null,takeOutAtMax=null,fridgeHoursMin=0,fridgeHoursMax=0,warmupHoursMin=0,warmupHoursMax=0,ballRoomHoursMin,ballRoomHoursMax;
+  let readyAtMin,readyAtMax,overproofAtMin,overproofAtMax,takeOutAtMin=null,takeOutAtMax=null,fridgeHoursMin=0,fridgeHoursMax=0,warmupHoursMin=0,warmupHoursMax=0,ballRoomHoursMin,ballRoomHoursMax;
   if(fridgeAt){
     const preFridgeEquivalent=hoursFrom(mixAt,fridgeAt)*roomRate;
     const timeToThreshold=target=>{
@@ -157,19 +165,21 @@ function calculateFermentationPlan(){
       return addHours(fridgeAt,coldHours+warmupHours);
     };
     readyAtMin=timeToThreshold(targetMin);readyAtMax=timeToThreshold(targetMax);
+    overproofAtMin=timeToThreshold(overproofTargetMin);overproofAtMax=timeToThreshold(overproofTargetMax);
     takeOutAtMin=new Date(Math.max(fridgeAt.getTime(),readyAtMin.getTime()-warmupHours*hourMs));takeOutAtMax=new Date(Math.max(fridgeAt.getTime(),readyAtMax.getTime()-warmupHours*hourMs));
     warmupHoursMin=Math.max(0,hoursFrom(takeOutAtMin,readyAtMin));warmupHoursMax=Math.max(0,hoursFrom(takeOutAtMax,readyAtMax));
     fridgeHoursMin=Math.max(0,hoursFrom(fridgeAt,takeOutAtMin));fridgeHoursMax=Math.max(0,hoursFrom(fridgeAt,takeOutAtMax));
     ballRoomHoursMin=Math.max(0,hoursFrom(ballAt,fridgeAt));ballRoomHoursMax=ballRoomHoursMin;
   }else{
     readyAtMin=addHours(mixAt,targetMin/roomRate);readyAtMax=addHours(mixAt,targetMax/roomRate);
+    overproofAtMin=addHours(mixAt,overproofTargetMin/roomRate);overproofAtMax=addHours(mixAt,overproofTargetMax/roomRate);
     ballRoomHoursMin=Math.max(0,hoursFrom(ballAt,readyAtMin));ballRoomHoursMax=Math.max(0,hoursFrom(ballAt,readyAtMax));
   }
   const plannedTakeOutAt=fridgeAt&&state.fridgeDurationHours>0?addHours(fridgeAt,state.fridgeDurationHours):null;
   const plannedFinishAt=plannedTakeOutAt?addHours(plannedTakeOutAt,warmupHours):null;
-  const displayEnd=plannedFinishAt&&plannedFinishAt>readyAtMax?plannedFinishAt:readyAtMax;
+  const displayEnd=[readyAtMax,plannedFinishAt,overproofAtMax].filter(Boolean).reduce((latest,date)=>date>latest?date:latest);
   const outsideFridgeHoursMin=ballRoomHoursMin+warmupHoursMin,outsideFridgeHoursMax=ballRoomHoursMax+warmupHoursMax;
-  return{valid:true,mixAt,ballAt,fridgeAt,bulkHours,ballRoomHoursMin,ballRoomHoursMax,outsideFridgeHoursMin,outsideFridgeHoursMax,fridgeHoursMin,fridgeHoursMax,warmupHoursMin,warmupHoursMax,takeOutAtMin,takeOutAtMax,plannedTakeOutAt,plannedFinishAt,plannedFridgeHours:state.fridgeDurationHours,plannedWarmupHours:warmupHours,readyAtMin,readyAtMax,displayEnd,openEnded,totalMinHours:hoursFrom(mixAt,readyAtMin),totalMaxHours:hoursFrom(mixAt,readyAtMax),reference,activity,uncertainty,flour,chillTooLate:Boolean(fridgeAt&&readyAtMin<fridgeAt),ballingTooLate:readyAtMin<ballAt};
+  return{valid:true,mixAt,ballAt,fridgeAt,bulkHours,ballRoomHoursMin,ballRoomHoursMax,outsideFridgeHoursMin,outsideFridgeHoursMax,fridgeHoursMin,fridgeHoursMax,warmupHoursMin,warmupHoursMax,takeOutAtMin,takeOutAtMax,plannedTakeOutAt,plannedFinishAt,plannedFridgeHours:state.fridgeDurationHours,plannedWarmupHours:warmupHours,readyAtMin,readyAtMax,overproofAtMin,overproofAtMax,displayEnd,openEnded,totalMinHours:hoursFrom(mixAt,readyAtMin),totalMaxHours:hoursFrom(mixAt,readyAtMax),reference,activity,uncertainty,flour,chillTooLate:Boolean(fridgeAt&&readyAtMin<fridgeAt),ballingTooLate:readyAtMin<ballAt};
 }
 function calculate(){
   normalizeState();
@@ -259,23 +269,25 @@ function updateChart(){
     $("fermentation-chart").innerHTML=`<div class="schedule-empty">Popraw kolejność godzin, aby zobaczyć oś czasu.</div>`;$("timeline-labels").innerHTML="";return;
   }
   const windowText=plan.openEnded?`od ${formatMoment(plan.readyAtMin)}`:formatWindow(plan.readyAtMin,plan.readyAtMax);
+  const overproofText=`ryzyko przefermentowania od ${formatMoment(plan.overproofAtMin)}, wysokie po ${formatMoment(plan.overproofAtMax)}`;
   $("peak-window").textContent=windowText;
   const durationRange=(min,max)=>Math.abs(max-min)<.15?formatDuration(min):`${formatDuration(min)}–${formatDuration(max)}`;
   const clock=date=>new Intl.DateTimeFormat("pl-PL",{hour:"2-digit",minute:"2-digit"}).format(date);
   $("schedule-hint").textContent=`Kulkowanie: ${formatMoment(plan.ballAt)}${plan.fridgeAt?` · lodówka: ${formatMoment(plan.fridgeAt)} · planowany koniec chłodzenia: ${formatMoment(plan.plannedTakeOutAt)}`:" · bez chłodzenia"}. Zmień czasy etapów, aby porównać różne scenariusze.`;
   if(plan.ballingTooLate||plan.chillTooLate){
-    $("schedule-summary").textContent=plan.ballingTooLate?"Szczyt wypada przed planowanym kulkowaniem. Skróć odpoczynek całej masy przed podziałem.":"Szczyt wypada przed planowanym chłodzeniem. Po kulkowaniu trzymaj kulki w zamkniętych kuwetach i wstaw je do lodówki wcześniej.";
+    $("schedule-summary").textContent=`${plan.ballingTooLate?"Szczyt wypada przed planowanym kulkowaniem. Skróć odpoczynek całej masy przed podziałem.":"Szczyt wypada przed planowanym chłodzeniem. Po kulkowaniu trzymaj kulki w zamkniętych kuwetach i wstaw je do lodówki wcześniej."} ${overproofText}.`;
   }else if(plan.fridgeAt){
     const takeOut=plan.openEnded?`od ${formatMoment(plan.takeOutAtMin)}`:formatWindow(plan.takeOutAtMin,plan.takeOutAtMax);
-    $("schedule-summary").textContent=`Twój plan: masa odpoczywa ${formatDuration(plan.bulkHours)} przed kulkowaniem; zamknięte kuwety stoją ${formatDuration(plan.ballRoomHoursMin)} na blacie, potem ${formatDuration(plan.plannedFridgeHours)} w lodówce i ${formatDuration(plan.plannedWarmupHours)} po wyjęciu. Model przewiduje szczyt ${windowText}; sugeruje wyjąć kulki ${takeOut}.`;
-  }else $("schedule-summary").textContent=`Bez chłodzenia: po odpoczynku i kulkowaniu zamknięte kuwety stoją na blacie. Model szacuje jeszcze ${durationRange(plan.ballRoomHoursMin,plan.ballRoomHoursMax)} do okna użycia ${windowText}.`;
+    $("schedule-summary").textContent=`Twój plan: masa odpoczywa ${formatDuration(plan.bulkHours)} przed kulkowaniem; zamknięte kuwety stoją ${formatDuration(plan.ballRoomHoursMin)} na blacie, potem ${formatDuration(plan.plannedFridgeHours)} w lodówce i ${formatDuration(plan.plannedWarmupHours)} po wyjęciu. Model przewiduje szczyt ${windowText}; sugeruje wyjąć kulki ${takeOut}. ${overproofText}.`;
+  }else $("schedule-summary").textContent=`Bez chłodzenia: po odpoczynku i kulkowaniu zamknięte kuwety stoją na blacie. Model szacuje okno użycia ${windowText}; ${overproofText}.`;
 
   const items=[
     `<div class="timeline-item"><b>MASA PRZED KULKOWANIEM</b><span>${formatDuration(plan.bulkHours)} · ${clock(plan.mixAt)} → ${clock(plan.ballAt)}</span></div>`,
     `<div class="timeline-item"><b>KULKI · ZAMKNIĘTE KUWETY</b><span>${plan.fridgeAt?formatDuration(plan.ballRoomHoursMin):durationRange(plan.ballRoomHoursMin,plan.ballRoomHoursMax)}${plan.fridgeAt?` · do ${clock(plan.fridgeAt)}`:" · do użycia"}</span></div>`,
     `<div class="timeline-item"><b>KULKI · LODÓWKA</b><span>${plan.fridgeAt?`plan ${formatDuration(plan.plannedFridgeHours)} · szczyt ${durationRange(plan.fridgeHoursMin,plan.fridgeHoursMax)} · ${fmt(state.coldTemp)}°C`:"bez chłodzenia"}</span></div>`,
     `<div class="timeline-item"><b>PO WYJĘCIU · BLAT</b><span>${plan.fridgeAt?`plan ${formatDuration(plan.plannedWarmupHours)} · szczyt ${durationRange(plan.warmupHoursMin,plan.warmupHoursMax)}`:"nie dotyczy"}</span></div>`,
-    `<div class="timeline-item"><b>UŻYCIE · OKNO</b><span>${windowText}</span></div>`
+    `<div class="timeline-item"><b>UŻYCIE · OKNO</b><span>${windowText}</span></div>`,
+    `<div class="timeline-item overproof-timeline"><b>PRZEFERMENTOWANIE</b><span>ryzyko od ${formatMoment(plan.overproofAtMin)} · wysokie po ${formatMoment(plan.overproofAtMax)}</span></div>`
   ];
   $("timeline-labels").innerHTML=items.join("");
 
@@ -286,13 +298,15 @@ function updateChart(){
   const takeOutMiddle=plan.plannedTakeOutAt||middle(plan.takeOutAtMin,plan.takeOutAtMax),readyMiddle=plan.plannedFinishAt||middle(plan.readyAtMin,plan.readyAtMax);
   const markerDates=[plan.ballAt,plan.fridgeAt,takeOutMiddle,plan.readyAtMin,plan.readyAtMax].filter(Boolean);
   const markerLines=markerDates.map(date=>`<line class="timeline-marker" x1="${xFor(date).toFixed(1)}" x2="${xFor(date).toFixed(1)}" y1="${top-2}" y2="${top+rowHeight*4-4}"/>`).join("");
+  const overproofMarkers=[plan.overproofAtMin,plan.overproofAtMax].map((date,index)=>`<line class="timeline-overproof-marker ${index?"late":"early"}" x1="${xFor(date).toFixed(1)}" x2="${xFor(date).toFixed(1)}" y1="${top-2}" y2="${top+rowHeight*4-4}"/>`).join("");
   const tracks=Array.from({length:4},(_,row)=>`<rect class="timeline-track" x="${left}" y="${top+row*rowHeight}" width="${right-left}" height="${barHeight}" rx="5"/>`).join("");
   const bulk=bar(plan.mixAt,plan.ballAt,0,"room");
   const ballBench=bar(plan.ballAt,plan.fridgeAt||plan.readyAtMin,1,"room");
   const cold=plan.fridgeAt?bar(plan.fridgeAt,takeOutMiddle,2,"cold"):"";
   const warm=plan.fridgeAt?bar(takeOutMiddle,readyMiddle,3,"room"):"";
+  const overproofBand=`<rect class="timeline-overproof-band" x="${xFor(plan.overproofAtMin).toFixed(1)}" y="${top-2}" width="${Math.max(1,xFor(plan.displayEnd)-xFor(plan.overproofAtMin)).toFixed(1)}" height="${rowHeight*4-4}" rx="3"/>`;
   const peakBand=`<rect class="timeline-peak-band" x="${xFor(plan.readyAtMin).toFixed(1)}" y="${top-2}" width="${Math.max(3,xFor(plan.readyAtMax)-xFor(plan.readyAtMin)).toFixed(1)}" height="${rowHeight*4-4}" rx="3"/>`;
-  $("fermentation-chart").innerHTML=`<svg viewBox="0 0 520 88" preserveAspectRatio="none" role="img" aria-label="Oś czasu fermentacji od wyrobienia przez kulkowanie i chłodzenie do okna użycia ${windowText}">${tracks}${peakBand}${bulk}${ballBench}${cold}${warm}${markerLines}</svg>`;
+  $("fermentation-chart").innerHTML=`<svg viewBox="0 0 520 88" preserveAspectRatio="none" role="img" aria-label="Oś czasu fermentacji od wyrobienia do okna użycia ${windowText}, potem orientacyjne ryzyko przefermentowania od ${formatMoment(plan.overproofAtMin)}">${tracks}${overproofBand}${peakBand}${bulk}${ballBench}${cold}${warm}${markerLines}${overproofMarkers}</svg>`;
 }
 function renderPresets(){
   $("recipe-cards").innerHTML=presets.map(p=>`<button type="button" class="recipe-card ${activePreset===p.id?"selected":""}" data-preset="${p.id}" style="--card-accent:${p.id==="teglia"?"#bdca8d":p.id==="pala"?"#a69b70":"#e47e56"}"><span class="recipe-card-icon">${p.icon}</span><span><b>${p.name}</b><small>${p.subtitle}</small></span><svg class="card-arrow"><use href="#i-arrow" /></svg></button>`).join("");
@@ -362,7 +376,7 @@ function getRecipeText(){
     lines.push(`Odpoczynek masy przed kulkowaniem: ${formatDuration(plan.bulkHours)}`);
     if(plan.fridgeAt)lines.push(`Kulki poza lodówką łącznie: ${durationRange(plan.outsideFridgeHoursMin,plan.outsideFridgeHoursMax)} (${formatDuration(plan.ballRoomHoursMin)} przed chłodzeniem + ${durationRange(plan.warmupHoursMin,plan.warmupHoursMax)} po wyjęciu)`,`Modelowany czas w lodówce do szczytu: ${durationRange(plan.fridgeHoursMin,plan.fridgeHoursMax)}`);
     else lines.push(`Kulki poza lodówką: ${durationRange(plan.ballRoomHoursMin,plan.ballRoomHoursMax)}`);
-    lines.push(`Okno użycia: ${plan.openEnded?`od ${formatMoment(plan.readyAtMin)}`:formatWindow(plan.readyAtMin,plan.readyAtMax)}`);
+    lines.push(`Okno użycia: ${plan.openEnded?`od ${formatMoment(plan.readyAtMin)}`:formatWindow(plan.readyAtMin,plan.readyAtMax)}`,`Ryzyko przefermentowania: od ${formatMoment(plan.overproofAtMin)}; wysokie po ${formatMoment(plan.overproofAtMax)}`);
   }else lines.push(plan.error);
   return lines.join("\n");
 }

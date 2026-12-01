@@ -25,6 +25,7 @@ Opublikuj repozytorium pod adresem HTTPS (na przykład przez GitHub Pages), otw�
 - Dla zakwasu 100% kalkulator odlicza jego wodę i mąkę.
 - Dawka świeżych drożdży jest porównana z szerokim zakresem AVPN w g/l wody; suche są przeliczane orientacyjnie 1:3 do świeżych.
 - Wykres pokazuje etapy procesu na osi czasu i orientacyjne okno użycia wyliczone z rodzaju mąki, temperatury oraz dawki zaczynu.
+- Wykres zaznacza też szacowane narastanie ryzyka przefermentowania po oknie użycia, z osobną strefą na osi czasu.
 - Mieszanka mąk liczona osobno; mąki bezglutenowe nie są oferowane jako samodzielna baza do ciasta pszennego.
 - Atlas mąk, filtry, instrukcja pracy z ciastem oraz podpowiedzi przy typowych problemach; wśród kart mąk są Caputo Pizzeria / Blue, Saccorosso, Doppio Zero, A Metro, Aria i Nuvola Super.
 - Automatyczny zapis ustawień w pamięci lokalnej przeglądarki.
