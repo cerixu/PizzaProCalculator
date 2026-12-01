@@ -1,0 +1,372 @@
+const flours = [
+  {id:"caputo",name:"Caputo Pizzeria · 00",origin:"Włochy · Mulino Caputo",flag:"🇮🇹",tag:"Pizza",strength:"W 260–280",strengthW:[260,280],protein:"12,5% białka",description:"Do klasycznej pizzy neapolitańskiej. Producent podaje średnią fermentację 8–12 h.",hydration:"60–68%",hydrationRange:[60,68],proofHours:{min:8,max:12,label:"8–12 h"},sourceUrl:"https://www.mulinocaputo.it/en/prodotti/pizzeria-5kg/",proofSourceUrl:"https://www.mulinocaputo.it/en/product-category/pizza-flour/",color:"#c89054",categories:["Pizza"]},
+  {id:"nuvola",name:"Caputo Nuvola · 0",origin:"Włochy · Mulino Caputo",flag:"🇮🇹",tag:"Lekki brzeg",strength:"W 270–290",strengthW:[270,290],protein:"12,5% białka",description:"Do lekkich, mocno napowietrzonych brzegów i ciast o wysokiej hydracji.",hydration:"65–75%",hydrationRange:[65,75],proofHours:{min:24,max:null,label:"24 h+"},sourceUrl:"https://www.mulinocaputo.it/en/prodotti/nuvola-professional/",proofSourceUrl:"https://www.mulinocaputo.it/en/product-category/pizza-flour/",color:"#d38b57",categories:["Pizza"]},
+  {id:"manitoba",name:"Manitoba W380",origin:"Włochy · Molino Grassi",flag:"🇮🇹",tag:"Mocna",strength:"W 380",strengthW:[380,380],protein:"mąka mocna",description:"Wersja Molino Grassi ma W380; producent opisuje ją do długiej fermentacji.",hydration:"65–78%",hydrationRange:[65,78],sourceUrl:"https://www.molinograssi.it/product/manitoba/",color:"#b7a56f",categories:["Pizza","Mocna"]},
+  {id:"tipo0",name:"Tipo 0 · ogólna",origin:"Włochy",flag:"🇮🇹",tag:"Uniwersalna",strength:"W zależy od młyna",strengthW:null,protein:"sprawdź opakowanie",description:"Tipo 0 opisuje stopień przemiału, nie siłę. Sprawdź W lub zalecany czas fermentacji konkretnej mąki.",hydration:"58–68%",hydrationRange:[58,68],color:"#bc9768",categories:["Pizza"]},
+  {id:"t65",name:"T65 bread flour",origin:"Francja",flag:"🇫🇷",tag:"Rustykalna",strength:"W niepodane",strengthW:null,protein:"białko wg młyna",description:"Klasa popiołowa nie określa siły. Zacznij zachowawczo; chłonność zależy od konkretnego młyna.",hydration:"60–68%",hydrationRange:[60,68],color:"#baa57a",categories:["Mocna"]},
+  {id:"bread",name:"Bread flour",origin:"USA",flag:"🇺🇸",tag:"Mocna",strength:"W zależy od młyna",strengthW:null,protein:"zwykle 12–14%",description:"Mąka chlebowa o dobrym potencjale glutenowym. Białko pomaga porównać, ale nie zastępuje W.",hydration:"60–70%",hydrationRange:[60,70],color:"#b9a372",categories:["Pizza","Mocna"]},
+  {id:"harina000",name:"Harina 000",origin:"Argentyna",flag:"🇦🇷",tag:"Pszenna",strength:"W zależy od młyna",strengthW:null,protein:"sprawdź opakowanie",description:"Lokalna klasyfikacja 000 nie jest odpowiednikiem włoskiego 00. Dobierz fermentację do parametrów młyna.",hydration:"58–66%",hydrationRange:[58,66],color:"#c29b6d",categories:["Pizza"]},
+  {id:"australian",name:"Bakers flour",origin:"Australia",flag:"🇦🇺",tag:"Mocna",strength:"W zależy od młyna",strengthW:null,protein:"zwykle 11–13%",description:"Mąka chlebowa; partie różnią się siłą. Dodawaj wodę stopniowo i obserwuj rozwój glutenu.",hydration:"60–70%",hydrationRange:[60,70],color:"#b8a06a",categories:["Pizza","Mocna"]},
+  {id:"japan",name:"Kyōrikiko · strong flour",origin:"Japonia",flag:"🇯🇵",tag:"Mocna",strength:"W zależy od młyna",strengthW:null,protein:"białko wg marki",description:"Japońska mąka mocna (強力粉). Różnice między markami są ważniejsze niż sama nazwa kategorii.",hydration:"60–70%",hydrationRange:[60,70],color:"#b4a07a",categories:["Pizza","Mocna"]},
+  {id:"tipo1",name:"Caputo Tipo 1",origin:"Włochy · Mulino Caputo",flag:"🇮🇹",tag:"Do mieszanki",strength:"W 250–270",strengthW:[250,270],protein:"13–14% białka",description:"Mąka z częścią otrębów i zarodka. Producent podaje 65% hydracji i fermentację średnią 8–12 h.",hydration:"65% punkt startu",hydrationRange:[62,68],proofHours:{min:8,max:12,label:"8–12 h"},blendOnly:true,sourceUrl:"https://www.mulinocaputo.it/prodotti/tipo-1/",color:"#a88a5a",categories:["Pełnoziarnista","Mocna"]},
+  {id:"whole",name:"Pełnoziarnista",origin:"Polska / Europa",flag:"🇵🇱",tag:"Do mieszanki",strength:"W zależy od młyna",strengthW:null,protein:"więcej błonnika",description:"Otręby chłoną wodę i osłabiają ciągłość glutenu. Dodaj niewielką część do mąki bazowej.",hydration:"65–75%",hydrationRange:[65,75],blendOnly:true,color:"#9f865c",categories:["Pełnoziarnista"]},
+  {id:"atta",name:"Atta pełnoziarnista",origin:"Indie",flag:"🇮🇳",tag:"Do mieszanki",strength:"W zależy od młyna",strengthW:null,protein:"pszenica pełnoziarnista",description:"Drobno mielona mąka do roti. W pizzy zacznij od małego udziału i powoli koryguj wodę.",hydration:"65–75%",hydrationRange:[65,75],blendOnly:true,color:"#a88a5a",categories:["Pełnoziarnista"]},
+  {id:"spelt",name:"Orkiszowa typ 630",origin:"Niemcy / Polska",flag:"🇩🇪",tag:"Orkisz",strength:"W zależy od młyna",strengthW:null,protein:"białko wg młyna",description:"Aromatyczna pszenica; gluten zachowuje się inaczej niż w zwykłej pszenicy. Zaczynaj od mieszanki.",hydration:"58–68%",hydrationRange:[58,68],color:"#bba46d",categories:["Mocna"]},
+  {id:"fast-h6",name:"Molino Grassi · 00 Fast H6",origin:"Włochy · Molino Grassi",flag:"🇮🇹",tag:"Krótka fermentacja",strength:"W 220",strengthW:[220,220],protein:"P/L 0,50",description:"Młyn przeznacza ją do krótkiej fermentacji bezpośredniej; podaje 4–6 h.",hydration:"55–62%",hydrationRange:[55,62],proofHours:{min:4,max:6,label:"4–6 h"},sourceUrl:"https://www.molinograssi.it/product/00-fast-h6/",color:"#c49b67",categories:["Pizza"]},
+  {id:"speedy-h10",name:"Molino Grassi · 00 Speedy H10",origin:"Włochy · Molino Grassi",flag:"🇮🇹",tag:"Średnia fermentacja",strength:"W 270",strengthW:[270,270],protein:"P/L 0,55",description:"Do klasycznej i rzymskiej pizzy; producent podaje 8–10 h.",hydration:"58–66%",hydrationRange:[58,66],proofHours:{min:8,max:10,label:"8–10 h"},sourceUrl:"https://www.molinograssi.it/product/00-speedy-h10/",color:"#c89054",categories:["Pizza"]},
+  {id:"midi-h12",name:"Molino Grassi · 00 Midi H12",origin:"Włochy · Molino Grassi",flag:"🇮🇹",tag:"Napoletana",strength:"W 290",strengthW:[290,290],protein:"P/L 0,55",description:"Do klasycznej pizzy neapolitańskiej; producent podaje 12–14 h.",hydration:"60–68%",hydrationRange:[60,68],proofHours:{min:12,max:14,label:"12–14 h"},sourceUrl:"https://www.molinograssi.it/product/00-midi-h12/",color:"#d19b63",categories:["Pizza"]},
+  {id:"extramidi-h16",name:"Molino Grassi · 00 ExtraMidi H16",origin:"Włochy · Molino Grassi",flag:"🇮🇹",tag:"Mocna",strength:"W 350",strengthW:[350,350],protein:"P/L 0,55",description:"Do średniej i długiej fermentacji; młyn podaje 16–18 h.",hydration:"65–75%",hydrationRange:[65,75],proofHours:{min:16,max:18,label:"16–18 h"},sourceUrl:"https://www.molinograssi.it/product/00-extramidi-h16/",color:"#b7a56f",categories:["Pizza","Mocna"]},
+  {id:"slow-h24",name:"Molino Grassi · 00 Slow H24",origin:"Włochy · Molino Grassi",flag:"🇮🇹",tag:"Długa fermentacja",strength:"W 380",strengthW:[380,380],protein:"P/L 0,55",description:"Do pizzy klasycznej, alla pala i z blachy; młyn opisuje ją do długiej fermentacji.",hydration:"68–78%",hydrationRange:[68,78],proofHours:{min:18,max:24,label:"18–24 h"},sourceUrl:"https://www.molinograssi.it/product/00-slow-h24/",color:"#bdca8d",categories:["Pizza","Mocna"]},
+  {id:"rice",name:"Mąka ryżowa",origin:"Azja / cały świat",flag:"🌾",tag:"Do podsypki",strength:"bez glutenu",strengthW:null,protein:"nie buduje glutenu",description:"Dobra do podsypania łopaty; sama nie tworzy elastycznego ciasta. Nie jest liczona jako mąka bazowa.",hydration:"do podsypki",baseDough:false,color:"#c5b98d",categories:["Bezglutenowa"]},
+  {id:"sorghum",name:"Sorgo / mąka GF",origin:"Afryka / świat",flag:"🌍",tag:"Mieszanka GF",strength:"bez glutenu",strengthW:null,protein:"wymaga blendu GF",description:"Nie używaj samodzielnie jako bazy pszennej pizzy. Ciasto bezglutenowe wymaga osobnej receptury i spoiwa.",hydration:"wg blendu",baseDough:false,color:"#a89a70",categories:["Bezglutenowa"]}
+];
+
+const presets = [
+  {id:"napoli",name:"Napoletana",subtitle:"miękki brzeg",icon:"🍕",values:{ballCount:4,ballWeight:250,hydration:62,salt:2.8,oil:0,sugar:0,flour:"caputo",blendFlour:"",blendPct:0,leaven:"fresh",leavenPct:.07,coldHours:0,roomHours:12,coldTemp:4,roomTemp:21},hint:"Caputo Pizzeria ma W260–280; ten nastaw mieści się w średnim, 8–12-godzinnym oknie podanym przez młyn. Hydracja 62% mieści się w zakresie AVPN dla pizzy neapolitańskiej. Prowadź ciasto w temperaturze pokojowej, bez obowiązkowego chłodzenia.",style:"neapolitańskiej"},
+  {id:"romana",name:"Romana tonda",subtitle:"cienka i chrupka",icon:"◉",values:{ballCount:4,ballWeight:220,hydration:60,salt:2.7,oil:2,sugar:0,flour:"fast-h6",blendFlour:"",blendPct:0,leaven:"dry",leavenPct:.04,coldHours:0,roomHours:6,coldTemp:4,roomTemp:21},hint:"Mąka Fast H6 W220 jest przeznaczona do 4–6 godzin fermentacji. Niższa hydracja ułatwia rozciągnięcie cienkiej bazy, a oliwa pomaga uzyskać chrupki spód."},
+  {id:"teglia",name:"Pizza in teglia",subtitle:"puszysta z blachy",icon:"▦",values:{ballCount:1,ballWeight:700,hydration:75,salt:2.6,oil:3,sugar:0,flour:"slow-h24",blendFlour:"",blendPct:0,leaven:"dry",leavenPct:.03,coldHours:18,roomHours:5,coldTemp:4,roomTemp:21},hint:"Mąka Slow H24 W380 jest przeznaczona do długiej fermentacji. Przy 75% hydracji odłóż 5–10% wody i dolej ją tylko wtedy, gdy ciasto wchłonie poprzednią porcję."},
+  {id:"pala",name:"Pizza alla pala",subtitle:"lekka i podłużna",icon:"⌁",values:{ballCount:2,ballWeight:300,hydration:75,salt:2.7,oil:1,sugar:0,flour:"slow-h24",blendFlour:"",blendPct:0,leaven:"starter",leavenPct:8,coldHours:18,roomHours:5,coldTemp:4,roomTemp:21},hint:"Mąka W380 i wysoka hydracja pomagają utrzymać podłużne ciasto alla pala. Zakwas 100% hydracji wnosi własną wodę i mąkę — kalkulator odejmuje je od pozostałych składników."},
+  {id:"siciliana",name:"Siciliana",subtitle:"złota i sycąca",icon:"▤",values:{ballCount:1,ballWeight:750,hydration:68,salt:2.5,oil:3,sugar:1,flour:"midi-h12",blendFlour:"",blendPct:0,leaven:"fresh",leavenPct:.07,coldHours:0,roomHours:12,coldTemp:4,roomTemp:21},hint:"Mąka Midi H12 W290 jest dobrana do 12–14 godzin fermentacji podanych przez młyn. Oliwa w cieście i na blasze wspiera złoty, miękki spód."}
+];
+
+const defaults={ballCount:4,ballWeight:250,hydration:62,salt:2.8,oil:0,sugar:0,flour:"caputo",blendFlour:"",blendPct:0,leaven:"fresh",leavenPct:.07,mixAt:"",ballAt:"",fridgeAt:null,coldTemp:4,roomTemp:21};
+const leavenInfo={
+  fresh:{label:"Drożdże świeże",caption:"delikatna fermentacja · klasyka",dose:"Ilość drożdży",unit:"% mąki",note:"Świeże drożdże rozpuść w chłodnej wodzie. Przy długim chłodzie lepiej zacząć od małej dawki."},
+  dry:{label:"Drożdże suszone",caption:"wygodnie i precyzyjnie",dose:"Ilość drożdży",unit:"% mąki",note:"Drożdże instant można wymieszać z mąką. Suche aktywne mogą wymagać wcześniejszego rozpuszczenia — sprawdź opakowanie."},
+  starter:{label:"Aktywny zakwas 100%",caption:"żywy, dokarmiony zakwas",dose:"Zakwas na mąkę",unit:"% mąki",note:"Zakwas 100% hydracji zawiera tyle samo mąki co wody. Użyj aktywnego zakwasu w szczycie wzrostu; jego tempo jest zmienne."},
+  molino:{label:"Molino Grassi · Lievito Madre",caption:"suszone madre + drożdże",dose:"Produkt na mąkę",unit:"% mąki",note:"Punkt startowy długiego chłodzenia: <strong>0,65% przy 48 h</strong> — według Twojej praktyki. Producent podaje 4%; wpisz własną dawkę i oceniaj wzrost. To suszony produkt, nie żywy zakwas."}
+};
+
+const methodTemplates=[
+  {title:"Odważ i przygotuj wodę",text:"Wlej do miski ok. <strong>90% wody</strong> z receptury. Zostaw trochę wody na sól i późniejsze korekty. Świeże drożdże rozprowadź w wodzie; suchy zaczyn dodaj zgodnie z etykietą."},
+  {title:"Połącz składniki spokojnie",text:"Wsyp większość mąki i mieszaj, aż nie będzie suchych miejsc. Dodaj sól, potem stopniowo resztę wody. <strong>Nie spiesz się</strong> — ciasto samo zacznie ją wchłaniać."},
+  {title:"Wyrób, aż będzie sprężyste",text:"Wyrabiaj ręcznie 8–12 minut lub mikserem na niskiej prędkości. Gotowe ciasto jest gładkie i sprężyste. Celuj w temperaturę końcową około <strong>23–25°C</strong>."},
+  {title:"Daj mu pierwszy odpoczynek",text:"Przykryj miskę i zostaw na <strong>20–30 minut</strong>. Ciasto się rozluźni, a gluten ułoży. Jeśli jest mocno klejące, zwilż dłonie zamiast dosypywać dużo mąki."},
+  {title:"Podziel i zaokrąglij",text:"Podziel ciasto na równe porcje. Podwijaj brzegi pod spód, aż powierzchnia kulki stanie się napięta. Odłóż do zamykanego pojemnika z miejscem na wzrost."},
+  {title:"Fermentuj, obserwuj, piecz",text:"Wstaw pojemnik do lodówki na zadany czas. Wyjmij kulki przed pieczeniem i poczekaj, aż będą napowietrzone i podatne na rozciąganie. Otwieraj od środka, zostawiając <strong>powietrze w brzegu</strong>."}
+];
+const troubles=[
+  {q:"Ciasto jest klejące i trudne do złapania",a:"<b>Nie dosypuj od razu mąki.</b> Zwilż dłonie, daj ciastu 15–20 minut odpoczynku i złóż je kilka razy. Następnym razem odłóż część wody; każda mąka chłonie ją inaczej."},
+  {q:"Kulka prawie nie urosła",a:"Sprawdź, czy ciasto naprawdę się ogrzało i czy zakwas był aktywny. Daj mu więcej czasu w cieple. Zimne ciasto rośnie wolniej — nie oceniaj go zaraz po wyjęciu z lodówki."},
+  {q:"Ciasto rozlewa się i traci napięcie",a:"Prawdopodobnie fermentowało za długo lub za ciepło. Delikatnie zaokrąglij kulkę, schłódź ją i upiecz wcześniej. Kolejny raz skróć czas albo zmniejsz ilość drożdży."},
+  {q:"Ciasto kurczy się podczas rozciągania",a:"Gluten potrzebuje odpoczynku. Przykryj placek na 10–15 minut, po czym wróć do niego. Otwieraj od środka, a wałka używaj tylko wtedy, gdy chcesz cienką, zwartą bazę."},
+  {q:"Spód blady, a ser już się rumieni",a:"Rozgrzej stal, kamień lub blachę dłużej i piecz niżej w piekarniku. W zwykłym domowym piecu pomaga maksymalna temperatura i dobrze nagrzany nośnik."}
+];
+
+const $=id=>document.getElementById(id);
+const inputIds=["ballCount","ballWeight","hydration","salt","oil","sugar","blendPct","leavenPct","coldTemp","roomTemp"];
+let state={...defaults};let activePreset=null;let activeFilter="Wszystkie";let toastTimer;
+try{const saved=JSON.parse(localStorage.getItem("pizzalab-recipe")||"null");if(saved)state={...state,...saved}}catch{}
+activePreset=presets.find(p=>Object.entries(p.values).filter(([key])=>key!=="coldHours"&&key!=="roomHours").every(([key,value])=>state[key]===value))?.id||null;
+
+const hourMs=60*60*1000;
+function localDateTimeValue(date){return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16)}
+function parseLocalDateTime(value){if(!value)return null;const date=new Date(value);return Number.isFinite(date.getTime())?date:null}
+function addHours(date,hours){return new Date(date.getTime()+hours*hourMs)}
+function formatMoment(date,options={}){return new Intl.DateTimeFormat("pl-PL",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",...options}).format(date)}
+function formatDuration(hours){const minutes=Math.max(0,Math.round(hours*60)),wholeHours=Math.floor(minutes/60),rest=minutes%60;return wholeHours?`${wholeHours} h${rest?` ${rest} min`:""}`:`${rest} min`}
+function formatWindow(start,end){const time=date=>new Intl.DateTimeFormat("pl-PL",{hour:"2-digit",minute:"2-digit"}).format(date);const sameDay=start.getFullYear()===end.getFullYear()&&start.getMonth()===end.getMonth()&&start.getDate()===end.getDate();return sameDay?`${new Intl.DateTimeFormat("pl-PL",{day:"numeric",month:"short"}).format(start)} · ${time(start)}–${time(end)}`:`${formatMoment(start)} – ${formatMoment(end)}`}
+function formatInputMoment(value){const date=parseLocalDateTime(value);return date?formatMoment(date):"—"}
+function initializeSchedule(){
+  const legacyRoom=Number(state.roomHours)||0,legacyCold=Number(state.coldHours)||0,now=new Date();
+  let mix=parseLocalDateTime(state.mixAt);
+  if(!mix){mix=now;state.mixAt=localDateTimeValue(mix)}
+  let ball=parseLocalDateTime(state.ballAt);
+  if(!ball){ball=addHours(mix,legacyRoom?Math.min(2,legacyRoom/2):2);state.ballAt=localDateTimeValue(ball)}
+  if(state.fridgeAt===null){state.fridgeAt=legacyCold>0?localDateTimeValue(addHours(ball,Math.max(0,legacyRoom/2))):""}
+  if(typeof state.fridgeAt!=="string")state.fridgeAt="";
+  delete state.roomHours;delete state.coldHours;
+}
+function safeNumber(key,min,max,fallback){let val=Number(state[key]);if(!Number.isFinite(val))val=fallback;return Math.min(max,Math.max(min,val))}
+function getFlour(id){return flours.find(f=>f.id===id)||flours[0]}
+function getLeaven(){return leavenInfo[state.leaven]||leavenInfo.fresh}
+function readForm(){for(const id of inputIds)state[id]=Number($(id).value);for(const id of ["mixAt","ballAt","fridgeAt"])state[id]=$(id).value;state.flour=$("flourSelect").value;state.blendFlour=$("blendFlour").value;state.leaven=$("leavenSelect").value;}
+function setInputs(){$("flourSelect").value=state.flour;$("blendFlour").value=state.blendFlour;$("leavenSelect").value=state.leaven;for(const id of inputIds)$(id).value=state[id];for(const id of ["mixAt","ballAt","fridgeAt"])$(id).value=state[id]||""}
+function fmt(n,d=0){return new Intl.NumberFormat("pl-PL",{minimumFractionDigits:d,maximumFractionDigits:d}).format(n)}
+function grams(n){return n<1?fmt(n,2):fmt(Math.round(n))}
+function normalizeState(){state.ballCount=safeNumber("ballCount",1,30,4);state.ballWeight=safeNumber("ballWeight",100,600,250);state.hydration=safeNumber("hydration",45,90,62);state.salt=safeNumber("salt",1.5,4,2.8);state.oil=safeNumber("oil",0,10,0);state.sugar=safeNumber("sugar",0,8,0);state.blendPct=safeNumber("blendPct",0,60,0);state.leavenPct=safeNumber("leavenPct",.01,40,.07);state.coldTemp=safeNumber("coldTemp",1,12,4);state.roomTemp=safeNumber("roomTemp",16,30,21);if(!flours.some(f=>f.id===state.flour&&f.baseDough!==false&&!f.blendOnly))state.flour="caputo";if(!flours.some(f=>f.id===state.blendFlour&&f.baseDough!==false)||state.blendFlour===state.flour)state.blendFlour="";if(!state.blendFlour)state.blendPct=0;for(const id of inputIds)$(id).value=state[id]}
+function tempRate(temp){return Math.pow(2,(temp-21)/10)}
+function yeastGramsPerLiter(data=calculateData()){
+  if(state.leaven!=="fresh"&&state.leaven!=="dry")return null;
+  const freshEquivalent=data.leaven*(state.leaven==="dry"?3:1);
+  return data.water>0?freshEquivalent/(data.water/1000):Infinity;
+}
+function fermentationActivityRate(){
+  let ratio;
+  if(state.leaven==="starter")ratio=state.leavenPct/8;
+  else if(state.leaven==="molino")ratio=state.leavenPct/4;
+  else ratio=yeastGramsPerLiter()/1.55;
+  return Math.max(.3,Math.min(1.65,Math.sqrt(Math.max(.05,ratio))));
+}
+function calculateFermentationPlan(){
+  const mixAt=parseLocalDateTime(state.mixAt),ballAt=parseLocalDateTime(state.ballAt),fridgeAt=parseLocalDateTime(state.fridgeAt);
+  if(!mixAt||!ballAt)return{valid:false,error:"Ustaw moment wyrobienia i kulkowania."};
+  const bulkHours=(ballAt-mixAt)/hourMs;
+  if(bulkHours<0)return{valid:false,error:"Kulkowanie musi być po wyrobieniu ciasta."};
+  if(fridgeAt&&fridgeAt<ballAt)return{valid:false,error:"Włożenie do lodówki musi być po kulkowaniu."};
+  const flour=getFlour(state.flour),flourW=flour.strengthW?(flour.strengthW[0]+flour.strengthW[1])/2:null;
+  let strengthReference=null;
+  if(flourW!==null){
+    if(flourW<240)strengthReference={min:4,max:8,label:`4–8 h · szacunek z W${fmt(flourW)}`};
+    else if(flourW<280)strengthReference={min:8,max:12,label:`8–12 h · szacunek z W${fmt(flourW)}`};
+    else if(flourW<320)strengthReference={min:12,max:16,label:`12–16 h · szacunek z W${fmt(flourW)}`};
+    else if(flourW<350)strengthReference={min:16,max:20,label:`16–20 h · szacunek z W${fmt(flourW)}`};
+    else strengthReference={min:18,max:24,label:`18–24 h · szacunek z W${fmt(flourW)}`};
+  }
+  const reference=flour.proofHours||strengthReference||{min:12,max:24,label:"12–24 h · punkt odniesienia AVPN"};
+  const openEnded=reference.max===null;
+  const baseMin=reference.min,baseMax=reference.max??reference.min+3;
+  let uncertainty=state.leaven==="starter"?0.3:state.leaven==="molino"?0.16:0.08;
+  const hydrationRange=flour.hydrationRange||[58,65];
+  if(state.hydration<hydrationRange[0]||state.hydration>hydrationRange[1])uncertainty+=.1;
+  if(state.blendFlour)uncertainty+=.08;
+  const saltEffect=Math.max(.9,Math.min(1.1,Math.sqrt(2.8/state.salt)));
+  const hydrationMid=(hydrationRange[0]+hydrationRange[1])/2;
+  const hydrationEffect=Math.max(.92,Math.min(1.08,1+(state.hydration-hydrationMid)*.008));
+  const activity=fermentationActivityRate()*saltEffect*hydrationEffect;
+  const targetMin=baseMin*(1-uncertainty),targetMax=baseMax*(1+uncertainty);
+  const roomRate=tempRate(state.roomTemp)*activity,coldRate=tempRate(state.coldTemp)*activity,warmupHours=1.5;
+  const hoursFrom=(a,b)=>(b-a)/hourMs;
+  let readyAtMin,readyAtMax,takeOutAtMin=null,takeOutAtMax=null,fridgeHoursMin=0,fridgeHoursMax=0,warmupHoursMin=0,warmupHoursMax=0,ballRoomHoursMin,ballRoomHoursMax;
+  if(fridgeAt){
+    const preFridgeEquivalent=hoursFrom(mixAt,fridgeAt)*roomRate;
+    const timeToThreshold=target=>{
+      if(target<=preFridgeEquivalent)return addHours(mixAt,target/roomRate);
+      const afterWarmup=target-preFridgeEquivalent-warmupHours*roomRate;
+      if(afterWarmup<=0)return addHours(fridgeAt,(target-preFridgeEquivalent)/roomRate);
+      const coldHours=afterWarmup/coldRate;
+      return addHours(fridgeAt,coldHours+warmupHours);
+    };
+    readyAtMin=timeToThreshold(targetMin);readyAtMax=timeToThreshold(targetMax);
+    takeOutAtMin=new Date(Math.max(fridgeAt.getTime(),readyAtMin.getTime()-warmupHours*hourMs));takeOutAtMax=new Date(Math.max(fridgeAt.getTime(),readyAtMax.getTime()-warmupHours*hourMs));
+    warmupHoursMin=Math.max(0,hoursFrom(takeOutAtMin,readyAtMin));warmupHoursMax=Math.max(0,hoursFrom(takeOutAtMax,readyAtMax));
+    fridgeHoursMin=Math.max(0,hoursFrom(fridgeAt,takeOutAtMin));fridgeHoursMax=Math.max(0,hoursFrom(fridgeAt,takeOutAtMax));
+    ballRoomHoursMin=Math.max(0,hoursFrom(ballAt,fridgeAt));ballRoomHoursMax=ballRoomHoursMin;
+  }else{
+    readyAtMin=addHours(mixAt,targetMin/roomRate);readyAtMax=addHours(mixAt,targetMax/roomRate);
+    ballRoomHoursMin=Math.max(0,hoursFrom(ballAt,readyAtMin));ballRoomHoursMax=Math.max(0,hoursFrom(ballAt,readyAtMax));
+  }
+  const displayEnd=readyAtMax;
+  const outsideFridgeHoursMin=ballRoomHoursMin+warmupHoursMin,outsideFridgeHoursMax=ballRoomHoursMax+warmupHoursMax;
+  return{valid:true,mixAt,ballAt,fridgeAt,bulkHours,ballRoomHoursMin,ballRoomHoursMax,outsideFridgeHoursMin,outsideFridgeHoursMax,fridgeHoursMin,fridgeHoursMax,warmupHoursMin,warmupHoursMax,takeOutAtMin,takeOutAtMax,readyAtMin,readyAtMax,displayEnd,openEnded,totalMinHours:hoursFrom(mixAt,readyAtMin),totalMaxHours:hoursFrom(mixAt,readyAtMax),reference,activity,uncertainty,flour,chillTooLate:Boolean(fridgeAt&&readyAtMin<fridgeAt),ballingTooLate:readyAtMin<ballAt};
+}
+function calculate(){
+  normalizeState();
+  const count=state.ballCount, ball=state.ballWeight, target=count*ball;
+  const h=state.hydration/100,s=state.salt/100,o=state.oil/100,su=state.sugar/100,lev=state.leavenPct/100;
+  const starter=state.leaven==="starter";
+  // Zakwas 100% wnosi mąkę i wodę, które już są częścią docelowej hydracji.
+  // Jego masa zastępuje więc równą ilość mąki bazowej i wody, nie jest dodatkiem do sumy.
+  const flour=target/(1+h+s+o+su+(starter?0:lev));
+  const starterFlour=starter?flour*lev/2:0;
+  const blendFlour=state.blendFlour?flour*state.blendPct/100:0;
+  const primaryFlour=flour-blendFlour-starterFlour;
+  const baseFlour=flour-starterFlour;
+  const water=flour*h-starterFlour;
+  const salt=flour*s,oil=flour*o,sugar=flour*su,leaven=flour*lev;
+  const flourData=getFlour(state.flour),blendData=getFlour(state.blendFlour),leavenData=getLeaven();
+  const items=[{name:flourData.name,amount:primaryFlour,color:"#d9aa67",note:state.blendFlour?"mąka bazowa do dodania":starter?"mąka bazowa":""}];
+  if(blendFlour>0)items.push({name:blendData.name,amount:blendFlour,color:"#af986c",note:`${fmt(state.blendPct)}% całej mąki`});
+  items.push({name:"Woda",amount:water,color:"#81a5a0"},{name:"Sól morska",amount:salt,color:"#ded3ac"});
+  if(oil>.3)items.push({name:"Oliwa",amount:oil,color:"#b7b36f"});
+  if(sugar>.3)items.push({name:"Cukier",amount:sugar,color:"#c6a9c7"});
+  const leavenName={fresh:"Drożdże świeże",dry:"Drożdże suszone",starter:"Aktywny zakwas 100%",molino:"Molino Grassi · Lievito Madre"}[state.leaven];
+  items.push({name:leavenName,amount:leaven,color:"#d28a68",note:starter?"100% hydracji":""});
+  $("result-count").textContent=fmt(count);$("result-ball-weight").textContent=fmt(ball);$("result-total").innerHTML=`${fmt(target)} <small>g</small>`;$("result-flour-label").textContent=state.blendFlour?`${fmt(100-state.blendPct)}% ${flourData.name} + ${fmt(state.blendPct)}% ${blendData.name}`:`Mąka ${flourData.name}`;
+  $("ingredient-list").innerHTML=items.map((item,i)=>`<li class="ingredient-row"><span class="ingredient-name"><i class="ingredient-dot" style="background:${item.color}"></i>${item.name}${item.note?`<span class="secondary">${item.note}</span>`:""}</span><strong>${grams(item.amount)} <small>g</small></strong></li>`).join("");
+  $("leavenSelect").value=state.leaven;$("flourSelect").value=state.flour;$("blendFlour").value=state.blendFlour;$("blend-dose-card").hidden=!state.blendFlour;$("blend-fields").classList.toggle("has-blend",Boolean(state.blendFlour));
+  $("flour-select-caption").textContent=`${flourData.origin} · ${flourData.strength}${flourData.proofHours?` · ${flourData.proofHours.label}`:""}`;
+  $("blend-caption").textContent=state.blendFlour?`${blendData.origin} · ${fmt(state.blendPct)}% całej mąki.`:"Bez mieszanki dodatkowej.";
+  $("leaven-caption").textContent=leavenData.caption;$("leaven-dose-label").textContent=leavenData.dose;$("leaven-dose-unit").textContent=leavenData.unit;$("leaven-note").querySelector("span:last-child").innerHTML=leavenData.note;
+  updateChart();updateInsight(flour,starter);updateDoughAdvice();renderMethod();
+  try{localStorage.setItem("pizzalab-recipe",JSON.stringify(state))}catch{}
+}
+function updateInsight(flour,starter){
+  const text=activePreset?presets.find(p=>p.id===activePreset)?.hint:null;
+  let custom;
+  if(state.leaven==="molino")custom=`Lievito Madre Molino Grassi to suszony produkt z kulturą zakwasową i drożdżami. Ustawiono ${fmt(state.leavenPct,2)}% mąki. Dla 48 h chłodzenia 0,65% to punkt startowy z Twojej praktyki; producent podaje 4% na karcie produktu. <a href="https://www.molinograssi.it/wp-content/uploads/2022/07/99010_Lievito-Madre-500g-4.pdf" target="_blank" rel="noreferrer">Zobacz kartę produktu ↗</a>`;
+  else if(starter)custom=`Na ${fmt(flour)} g mąki użyj ${fmt(state.leavenPct,1)}% aktywnego zakwasu o hydracji 100%. Wodę i mąkę z zakwasu odjęliśmy od reszty składników.`;
+  else custom=`Dawka drożdży to ${fmt(state.leavenPct,2)}% mąki. Więcej zaczynu skraca fermentację; obserwuj objętość ciasta i dostosuj czas do temperatury.`;
+  $("recipe-insight").querySelector("p").innerHTML=text&&activePreset===presets.find(p=>p.id===activePreset)?.id&&state.leaven!=="molino"&&!starter?`${text} <span class="insight-extra">${custom}</span>`:custom;
+}
+function updateDoughAdvice(){
+  const main=getFlour(state.flour),blend=state.blendFlour?getFlour(state.blendFlour):null,plan=calculateFermentationPlan();
+  const hydrationRange=main.hydrationRange||[58,65],low=Math.round(hydrationRange[0]),high=Math.round(hydrationRange[1]);
+  const rows=[],add=(tone,text)=>rows.push({tone,text});
+  if(state.hydration>high)add("warn",`Hydracja ${fmt(state.hydration)}% jest powyżej roboczego zakresu ${low}–${high}% dla ${main.name}. Zostaw 5–10% wody i dolej ją stopniowo.`);
+  else if(state.hydration<low)add("info",`Hydracja ${fmt(state.hydration)}% jest poniżej roboczego zakresu ${low}–${high}%. Ciasto będzie sztywniejsze; otwieraj je po odpoczynku.`);
+  else add("ok",`Hydracja ${fmt(state.hydration)}% mieści się w przybliżonym zakresie startowym ${low}–${high}% dla mąki bazowej.${blend?" Mieszanka zmienia chłonność, więc zakres jest mniej pewny.":" Chłonność konkretnej partii może się różnić."}`);
+
+  if(!plan.valid)add("warn",plan.error);
+  else{
+    const window=plan.openEnded?`od ${formatMoment(plan.readyAtMin)}`:formatWindow(plan.readyAtMin,plan.readyAtMax);
+    const source=main.proofSourceUrl||main.sourceUrl;
+    add("info",`Orientacyjne okno użycia: ${window}. Punktem odniesienia jest ${plan.reference.label}${source?` <a href="${source}" target="_blank" rel="noreferrer">Dane mąki ↗</a>`:""}.`);
+    if(plan.ballingTooLate)add("warn","Przewidywane okno zaczyna się przed kulkowaniem. Skróć fermentację masy albo skulkuj wcześniej.");
+    else if(plan.chillTooLate)add("warn","Przewidywane okno zaczyna się przed włożeniem kulek do lodówki. Schłodź je wcześniej albo skróć czas na blacie.");
+  }
+
+  if(state.roomTemp<18||state.roomTemp>25)add("warn",`Temperatura blatu ${fmt(state.roomTemp)}°C jest poza zakresem 18–25°C zalecanym przez AVPN; okno użycia będzie mniej pewne. <a href="https://www.pizzanapoletana.org/en/414-dough_proofing_temperature" target="_blank" rel="noreferrer">Zalecenia AVPN ↗</a>`);
+  if(plan.valid&&plan.fridgeAt&&state.coldTemp>6)add("warn",`Lodówka ma ${fmt(state.coldTemp)}°C. Chłodzenie będzie słabsze; sprawdzaj kulki wcześniej.`);
+
+  if(state.leaven==="fresh"||state.leaven==="dry"){
+    const gPerLiter=yeastGramsPerLiter(),unit=state.leaven==="dry"?"g świeżych równoważnych / l wody":"g świeżych / l wody";
+    const citation=` <a href="https://www.pizzanapoletana.org/public/pdf/Disciplinare-2024-ENG.pdf" target="_blank" rel="noreferrer">Zakres AVPN ↗</a>`;
+    if(gPerLiter<.1)add("warn",`Dawka odpowiada ${fmt(gPerLiter,2)} ${unit}, poniżej szerokiego zakresu AVPN 0,1–3 g/l. Okno może wypaść później.${citation}`);
+    else if(gPerLiter>3)add("warn",`Dawka odpowiada ${fmt(gPerLiter,2)} ${unit}, powyżej szerokiego zakresu AVPN 0,1–3 g/l. Okno może wypaść wcześniej.${citation}`);
+    else add("ok",`Dawka odpowiada ${fmt(gPerLiter,2)} ${unit}; mieści się w szerokim zakresie AVPN 0,1–3 g/l. Suche drożdże liczymy orientacyjnie 1:3 do świeżych.${citation}`);
+  }else if(state.leaven==="starter"){
+    if(state.leavenPct>=10)add("warn",`Zakwas to ${fmt(state.leavenPct)}% mąki. Dla pizzy neapolitańskiej AVPN podaje mniej niż 10%; aktywność konkretnego zakwasu może przesunąć okno.`);
+    else add("info",`Zakwas stanowi ${fmt(state.leavenPct)}% mąki. Liczenie zakłada aktywny zakwas 100% hydracji; jego siła zależy od dokarmiania i temperatury.`);
+  }else{
+    const dosageNote=state.leavenPct===.65?`Dawka 0,65% to punkt startowy z Twojej praktyki dla 48 h chłodzenia. Karta Molino Grassi podaje 4%; możesz ustawić własny procent.`:`Ustawiono ${fmt(state.leavenPct,2)}% Lievito Madre. Karta Molino Grassi podaje 4% jako dawkę producenta; dobierz własny procent do czasu i temperatury.`;
+    add("info",dosageNote);
+  }
+
+  if(blend){
+    if(blend.blendOnly&&state.blendPct>10)add("warn",`${blend.name} stanowi ${fmt(state.blendPct)}% mieszanki. Przy otrębach zacznij od 5–10%; mogą wiązać wodę i osłabiać ciągłość glutenu.`);
+    else add("info",`Mieszanka to ${fmt(100-state.blendPct)}% ${main.name} i ${fmt(state.blendPct)}% ${blend.name}. W nie uśrednia się liniowo; szacowanie czasu opieramy na mące bazowej.`);
+  }
+  const icon={ok:"✓",warn:"!",info:"i"};
+  $("dough-advice").innerHTML=`<h4>Dopasowanie receptury</h4>${rows.map(row=>`<div class="advice-row ${row.tone}"><span class="advice-icon">${icon[row.tone]}</span><p>${row.text}</p></div>`).join("")}<p class="advice-caveat">Okno jest szacunkiem z siły i hydracji mąki, temperatury oraz dawki zaczynu. Zakwas i mieszanki zwiększają niepewność. Gotowość potwierdź wyglądem i sprężystością kulek.</p>`;
+}
+function updateChart(){
+  const plan=calculateFermentationPlan();
+  if(!plan.valid){
+    $("peak-window").textContent="—";$("schedule-summary").textContent=plan.error;
+    $("fermentation-chart").innerHTML=`<div class="schedule-empty">Popraw kolejność godzin, aby zobaczyć oś czasu.</div>`;$("timeline-labels").innerHTML="";return;
+  }
+  const windowText=plan.openEnded?`od ${formatMoment(plan.readyAtMin)}`:formatWindow(plan.readyAtMin,plan.readyAtMax);
+  $("peak-window").textContent=windowText;
+  const durationRange=(min,max)=>Math.abs(max-min)<.15?formatDuration(min):`${formatDuration(min)}–${formatDuration(max)}`;
+  const clock=date=>new Intl.DateTimeFormat("pl-PL",{hour:"2-digit",minute:"2-digit"}).format(date);
+  if(plan.ballingTooLate||plan.chillTooLate){
+    $("schedule-summary").textContent=plan.ballingTooLate?"Okno użycia zaczyna się przed kulkowaniem. Skulkuj wcześniej lub skróć fermentację masy.":"Okno użycia zaczyna się przed chłodzeniem. Włóż kulki do lodówki wcześniej.";
+  }else if(plan.fridgeAt){
+    const takeOut=plan.openEnded?`od ${formatMoment(plan.takeOutAtMin)}`:formatWindow(plan.takeOutAtMin,plan.takeOutAtMax);
+    $("schedule-summary").textContent=`Kulki poza lodówką: ${durationRange(plan.outsideFridgeHoursMin,plan.outsideFridgeHoursMax)} łącznie (${formatDuration(plan.ballRoomHoursMin)} przed chłodzeniem + ${durationRange(plan.warmupHoursMin,plan.warmupHoursMax)} po wyjęciu). W lodówce: ${durationRange(plan.fridgeHoursMin,plan.fridgeHoursMax)}. Wyjmij ${takeOut} i użyj ${windowText}.`;
+  }else $("schedule-summary").textContent=`Bez lodówki: po kulkowaniu kulki leżą na blacie ${durationRange(plan.ballRoomHoursMin,plan.ballRoomHoursMax)}. Przewidywane okno użycia ${windowText}.`;
+
+  const items=[
+    `<div class="timeline-item"><b>MASA · BLAT</b><span>${formatDuration(plan.bulkHours)} · ${clock(plan.mixAt)} → ${clock(plan.ballAt)}</span></div>`,
+    `<div class="timeline-item"><b>KULKI · BLAT</b><span>${plan.fridgeAt?formatDuration(plan.ballRoomHoursMin):durationRange(plan.ballRoomHoursMin,plan.ballRoomHoursMax)}${plan.fridgeAt?` · do ${clock(plan.fridgeAt)}`:" · do użycia"}</span></div>`,
+    `<div class="timeline-item"><b>KULKI · LODÓWKA</b><span>${plan.fridgeAt?`${durationRange(plan.fridgeHoursMin,plan.fridgeHoursMax)} · ${fmt(state.coldTemp)}°C`:"bez chłodzenia"}</span></div>`,
+    `<div class="timeline-item"><b>DOGRZANIE · BLAT</b><span>${plan.fridgeAt?durationRange(plan.warmupHoursMin,plan.warmupHoursMax):"nie dotyczy"}</span></div>`,
+    `<div class="timeline-item"><b>UŻYCIE · OKNO</b><span>${windowText}</span></div>`
+  ];
+  $("timeline-labels").innerHTML=items.join("");
+
+  const left=8,right=512,top=9,rowHeight=18,barHeight=10,start=plan.mixAt,end=plan.displayEnd,span=Math.max(1,(end-start)/hourMs);
+  const xFor=date=>left+Math.max(0,Math.min(1,(date-start)/(span*hourMs)))*(right-left);
+  const bar=(a,b,row,color)=>{if(!a||!b||b<=a)return"";const x1=xFor(a),x2=xFor(b);return`<rect class="timeline-bar ${color}" x="${x1.toFixed(1)}" y="${(top+row*rowHeight).toFixed(1)}" width="${Math.max(1,x2-x1).toFixed(1)}" height="${barHeight}" rx="5"/>`};
+  const middle=(a,b)=>a&&b?new Date((a.getTime()+b.getTime())/2):null;
+  const takeOutMiddle=middle(plan.takeOutAtMin,plan.takeOutAtMax),readyMiddle=middle(plan.readyAtMin,plan.readyAtMax);
+  const markerDates=[plan.ballAt,plan.fridgeAt,takeOutMiddle,plan.readyAtMin,plan.readyAtMax].filter(Boolean);
+  const markerLines=markerDates.map(date=>`<line class="timeline-marker" x1="${xFor(date).toFixed(1)}" x2="${xFor(date).toFixed(1)}" y1="${top-2}" y2="${top+rowHeight*4-4}"/>`).join("");
+  const tracks=Array.from({length:4},(_,row)=>`<rect class="timeline-track" x="${left}" y="${top+row*rowHeight}" width="${right-left}" height="${barHeight}" rx="5"/>`).join("");
+  const bulk=bar(plan.mixAt,plan.ballAt,0,"room");
+  const ballBench=bar(plan.ballAt,plan.fridgeAt||plan.readyAtMin,1,"room");
+  const cold=plan.fridgeAt?bar(plan.fridgeAt,takeOutMiddle,2,"cold"):"";
+  const warm=plan.fridgeAt?bar(takeOutMiddle,readyMiddle,3,"room"):"";
+  const peakBand=`<rect class="timeline-peak-band" x="${xFor(plan.readyAtMin).toFixed(1)}" y="${top-2}" width="${Math.max(3,xFor(plan.displayEnd)-xFor(plan.readyAtMin)).toFixed(1)}" height="${rowHeight*4-4}" rx="3"/>`;
+  $("fermentation-chart").innerHTML=`<svg viewBox="0 0 520 88" preserveAspectRatio="none" role="img" aria-label="Oś czasu fermentacji od wyrobienia przez kulkowanie i chłodzenie do okna użycia ${windowText}">${tracks}${peakBand}${bulk}${ballBench}${cold}${warm}${markerLines}</svg>`;
+}
+function renderPresets(){
+  $("recipe-cards").innerHTML=presets.map(p=>`<button type="button" class="recipe-card ${activePreset===p.id?"selected":""}" data-preset="${p.id}" style="--card-accent:${p.id==="teglia"?"#bdca8d":p.id==="pala"?"#a69b70":"#e47e56"}"><span class="recipe-card-icon">${p.icon}</span><span><b>${p.name}</b><small>${p.subtitle}</small></span><svg class="card-arrow"><use href="#i-arrow" /></svg></button>`).join("");
+  document.querySelectorAll(".recipe-card").forEach(button=>button.addEventListener("click",()=>applyPreset(button.dataset.preset)));
+}
+function applyPreset(id){const preset=presets.find(p=>p.id===id);if(!preset)return;activePreset=id;state={...state,...preset.values};const mix=new Date();state.mixAt=localDateTimeValue(mix);state.ballAt=localDateTimeValue(addHours(mix,preset.id==="romana"?1:2));state.fridgeAt=preset.values.coldHours>0?localDateTimeValue(addHours(parseLocalDateTime(state.ballAt),1)):"";delete state.coldHours;delete state.roomHours;setInputs();renderPresets();renderFlourCards();calculate();}
+function renderFlourOptions(){
+  const primary=flours.filter(f=>f.baseDough!==false&&!f.blendOnly);
+  const secondary=flours.filter(f=>f.baseDough!==false&&f.id!==state.flour);
+  $("flourSelect").innerHTML=primary.map(f=>`<option value="${f.id}">${f.flag}  ${f.name}</option>`).join("");
+  $("blendFlour").innerHTML=`<option value="">Bez mąki dodatkowej</option>${secondary.map(f=>`<option value="${f.id}">${f.flag}  ${f.name}</option>`).join("")}`;
+  $("flourSelect").value=state.flour;$("blendFlour").value=state.blendFlour;
+}
+function renderFlourCards(){
+  const query=$("flour-search").value.trim().toLocaleLowerCase("pl");const visible=flours.filter(f=>{const matchFilter=activeFilter==="Wszystkie"||f.categories.includes(activeFilter);const hay=`${f.name} ${f.origin} ${f.description} ${f.tag}`.toLocaleLowerCase("pl");return matchFilter&&hay.includes(query)});
+  $("flour-grid").innerHTML=visible.length?visible.map(f=>{
+    const disabled=f.baseDough===false,blendOnly=Boolean(f.blendOnly),selected=blendOnly?state.blendFlour===f.id:state.flour===f.id;
+    const content=`<span class="flour-card-top"><span class="flour-origin"><span class="origin-flag">${f.flag}</span>${f.origin}</span><span class="flour-tag">${f.tag}</span></span><h3>${f.name}</h3><p>${f.description}</p><span class="flour-metrics"><span><b>${f.strength}</b>siła mąki</span><span><b>${f.hydration}</b>zakres startowy</span>${f.proofHours?`<span><b>${f.proofHours.label}</b>czas młyna</span>`:""}</span>`;
+    if(disabled)return `<article class="flour-card flour-reference">${content}<span class="flour-use-note">Nie używaj jako jedynej mąki do ciasta pszennego.</span></article>`;
+    return `<button class="flour-card ${selected?"selected":""} ${blendOnly?"blend-option":""}" type="button" data-flour="${f.id}" aria-pressed="${selected}">${content}<span class="flour-use-note">${blendOnly?"Dodaj jako 10% mieszanki":"Ustaw jako mąkę bazową"}</span></button>`;
+  }).join(""):`<div class="empty-state">Nie znaleźliśmy tej mąki. Spróbuj innego hasła.</div>`;
+  document.querySelectorAll(".flour-card[data-flour]").forEach(button=>button.addEventListener("click",()=>{
+    const flour=getFlour(button.dataset.flour);
+    if(flour.blendOnly){if(state.blendFlour===flour.id){state.blendFlour="";state.blendPct=0}else{state.blendFlour=flour.id;state.blendPct=10}}
+    else{state.flour=flour.id;if(state.blendFlour===state.flour){state.blendFlour="";state.blendPct=0}}
+    activePreset=null;renderFlourOptions();renderPresets();renderFlourCards();calculate();
+  }));
+}
+function renderMethod(){
+  const items=methodTemplates.map((step,i)=>({title:step.title,text:step.text})),plan=calculateFermentationPlan();
+  const leaven=state.leaven,dough=calculateData(),heldWater=state.hydration>=70?dough.water*.1:0;
+  if(state.hydration>=70)items[0].text=`Odważ ${grams(dough.water)} g wody i odłóż ok. ${grams(heldWater)} g. Przy hydracji ${fmt(state.hydration)}% dodaj tę część dopiero po wstępnym wyrobieniu — tylko jeśli ciasto dobrze ją wchłania.`;
+  if(leaven==="starter")items[0].text=`Użyj aktywnego zakwasu 100% hydracji, najlepiej w szczycie wzrostu. <strong>Odejmij wodę i mąkę z zakwasu</strong> od reszty — receptura robi to za Ciebie.`;
+  if(leaven==="molino")items[0].text=`Lievito Madre Molino Grassi odmierz w dawce z receptury i wymieszaj z mąką lub wodą. <strong>To suszony produkt z zakwasem i drożdżami</strong>; postępuj zgodnie z opakowaniem.`;
+  if(state.hydration>=70&&leaven==="fresh")items[0].text=`Odważ ${grams(dough.water)} g wody i odłóż ok. ${grams(heldWater)} g. Rozprowadź świeże drożdże w pozostałej wodzie. Przy hydracji ${fmt(state.hydration)}% dolej odłożoną porcję dopiero, gdy ciasto wchłonie wcześniejszą.`;
+  if(state.hydration>=70&&leaven!=="fresh")items[0].text+=` Odłóż ok. ${grams(heldWater)} g wody dodawanej i dolej ją dopiero, gdy ciasto wchłonie wcześniejszą porcję.`;
+  if(state.blendFlour){const blend=getFlour(state.blendFlour);items[1].text+=` W mieszance ${blend.name} chłonie wodę inaczej; dodawaj ją etapami i nie zakładaj, że siła W uśrednia się proporcjonalnie.`}
+  if(state.oil>0)items[2].text+=` Oliwę dodaj na końcu, gdy ciasto będzie już połączone.`;
+  items[4].text=`Podziel ciasto na ${fmt(state.ballCount)} równe porcje po ${fmt(state.ballWeight)} g. Podwijaj brzegi pod spód, aż powierzchnia kulki stanie się napięta. Odłóż do zamykanego pojemnika z miejscem na wzrost.`;
+  items[5].text=!plan.valid
+    ?`Przykryj ciasto i popraw kolejność godzin w osi czasu. Przed pieczeniem sprawdź, czy kulki są napowietrzone i podatne na rozciąganie. Otwieraj od środka, zostawiając <strong>powietrze w brzegu</strong>.`
+    :plan.ballingTooLate
+      ?`Przewidywane okno użycia zaczyna się przed kulkowaniem. Skróć fermentację masy lub skulkuj wcześniej. Sprawdź sprężystość kulek przed pieczeniem.`
+    :plan.chillTooLate
+      ?`Przewidywane okno użycia zaczyna się przed chłodzeniem. Włóż kulki do lodówki wcześniej i obserwuj ich wzrost.`
+    :`Zostaw masę na blacie przez ${formatDuration(plan.bulkHours)} i skulkuj o ${formatMoment(plan.ballAt)}. ${plan.fridgeAt?`Po ${formatDuration(plan.ballRoomHoursMin)} na blacie wstaw kulki do lodówki o ${formatMoment(plan.fridgeAt)} (${fmt(state.coldTemp)}°C). Wyjmij je ${plan.openEnded?`od ${formatMoment(plan.takeOutAtMin)}`:formatWindow(plan.takeOutAtMin,plan.takeOutAtMax)}, ogrzej około ${formatDuration(plan.warmupHoursMin)} i użyj ${plan.openEnded?`od ${formatMoment(plan.readyAtMin)}`:formatWindow(plan.readyAtMin,plan.readyAtMax)}.`:`Po kulkowaniu trzymaj ciasto przykryte na blacie w ${fmt(state.roomTemp)}°C. Użyj w oknie ${plan.openEnded?`od ${formatMoment(plan.readyAtMin)}`:formatWindow(plan.readyAtMin,plan.readyAtMax)}.`} Przed pieczeniem oceń napowietrzenie i sprężystość. Otwieraj od środka, zostawiając <strong>powietrze w brzegu</strong>.`;
+  items[5].text+=` W domowym piekarniku dobrze nagrzej stal, kamień lub blachę i użyj najwyższej temperatury.`;
+  $("method-steps").innerHTML=items.map((s,i)=>`<article class="step-card"><span class="step-number">${String(i+1).padStart(2,"0")}</span><div class="step-copy"><h3>${s.title}</h3><p>${s.text}</p></div></article>`).join("");
+}
+function renderTroubles(){
+  $("trouble-list").innerHTML=troubles.map((t,i)=>`<div class="trouble-item ${i===0?"open":""}"><button type="button" aria-expanded="${i===0}"><span>${t.q}</span><span>＋</span></button><div class="trouble-answer">${t.a}</div></div>`).join("");
+  document.querySelectorAll(".trouble-item button").forEach(button=>button.addEventListener("click",()=>{const item=button.closest(".trouble-item");item.classList.toggle("open");button.setAttribute("aria-expanded",String(item.classList.contains("open")))}));
+}
+function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2200)}
+function getRecipeText(){
+  const flour=getFlour(state.flour),blend=getFlour(state.blendFlour),data=calculateData(),plan=calculateFermentationPlan();
+  const lines=[`PIZZA LAB · ${activePreset?presets.find(p=>p.id===activePreset)?.name:"Własna receptura"}`,`${state.ballCount} × ${state.ballWeight} g · Hydratacja ${state.hydration}% · Sól ${state.salt}%`,`Mąka ${flour.name}: ${grams(data.primaryFlour)} g`];
+  if(blend)lines.push(`Mąka dodatkowa ${blend.name} (${state.blendPct}%): ${grams(data.blendFlour)} g`);
+  lines.push(`Woda: ${grams(data.water)} g`,`Sól morska: ${grams(data.salt)} g`);
+  if(data.oil)lines.push(`Oliwa: ${grams(data.oil)} g`);
+  if(data.sugar)lines.push(`Cukier: ${grams(data.sugar)} g`);
+  lines.push(`${data.leavenName}: ${grams(data.leaven)} g`,`Wyrobione: ${formatInputMoment(state.mixAt)}`,`Skulkowane: ${formatInputMoment(state.ballAt)}`);
+  if(plan.fridgeAt)lines.push(`Do lodówki: ${formatMoment(plan.fridgeAt)}`);
+  if(plan.valid){
+    const durationRange=(min,max)=>Math.abs(max-min)<.15?formatDuration(min):`${formatDuration(min)}–${formatDuration(max)}`;
+    lines.push(`Masa na blacie: ${formatDuration(plan.bulkHours)}`);
+    if(plan.fridgeAt)lines.push(`Kulki poza lodówką łącznie: ${durationRange(plan.outsideFridgeHoursMin,plan.outsideFridgeHoursMax)} (${formatDuration(plan.ballRoomHoursMin)} przed chłodzeniem + ${durationRange(plan.warmupHoursMin,plan.warmupHoursMax)} po wyjęciu)`,`Kulki w lodówce: ${durationRange(plan.fridgeHoursMin,plan.fridgeHoursMax)}`);
+    else lines.push(`Kulki poza lodówką: ${durationRange(plan.ballRoomHoursMin,plan.ballRoomHoursMax)}`);
+    lines.push(`Okno użycia: ${plan.openEnded?`od ${formatMoment(plan.readyAtMin)}`:formatWindow(plan.readyAtMin,plan.readyAtMax)}`);
+  }else lines.push(plan.error);
+  return lines.join("\n");
+}
+function calculateData(){const h=state.hydration/100,s=state.salt/100,o=state.oil/100,su=state.sugar/100,lev=state.leavenPct/100,total=state.ballCount*state.ballWeight,starter=state.leaven==="starter",flour=total/(1+h+s+o+su+(starter?0:lev)),starterFlour=starter?flour*lev/2:0,blendFlour=state.blendFlour?flour*state.blendPct/100:0;return{primaryFlour:flour-blendFlour-starterFlour,blendFlour,baseFlour:flour-starterFlour,water:flour*h-starterFlour,salt:flour*s,oil:flour*o,sugar:flour*su,leaven:flour*lev,leavenName:{fresh:"Drożdże świeże",dry:"Drożdże suszone",starter:"Aktywny zakwas",molino:"Molino Grassi Lievito Madre"}[state.leaven]}}
+function init(){
+  initializeSchedule();normalizeState();renderFlourOptions();
+  setInputs();renderPresets();renderFlourCards();renderTroubles();calculate();
+  inputIds.forEach(id=>$(id).addEventListener("input",()=>{readForm();activePreset=null;renderPresets();renderFlourCards();calculate()}));
+  for(const id of ["mixAt","ballAt","fridgeAt"])$(id).addEventListener("change",()=>{state[id]=$(id).value;activePreset=null;renderPresets();calculate()});
+  document.querySelectorAll("[data-set-now]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.setNow;state[id]=localDateTimeValue(new Date());$(id).value=state[id];activePreset=null;renderPresets();calculate()}));
+  document.querySelectorAll("[data-clear-time]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.clearTime;state[id]="";$(id).value="";activePreset=null;renderPresets();calculate()}));
+  $("flourSelect").addEventListener("change",()=>{state.flour=$("flourSelect").value;if(state.blendFlour===state.flour){state.blendFlour="";state.blendPct=0}renderFlourOptions();activePreset=null;renderPresets();renderFlourCards();calculate()});
+  $("blendFlour").addEventListener("change",()=>{state.blendFlour=$("blendFlour").value;state.blendPct=state.blendFlour?(state.blendPct||10):0;$("blendPct").value=state.blendPct;activePreset=null;renderFlourCards();renderPresets();calculate()});
+  $("leavenSelect").addEventListener("change",()=>{state.leaven=$("leavenSelect").value;const freshReference=1.5*(state.hydration/100)/10;state.leavenPct=state.leaven==="starter"?8:state.leaven==="molino"?0.65:state.leaven==="dry"?Math.round(freshReference/3*100)/100:Math.round(freshReference*100)/100;$("leavenPct").value=state.leavenPct;activePreset=null;renderPresets();calculate()});
+  $("flour-search").addEventListener("input",renderFlourCards);
+  document.querySelectorAll(".filter-chip").forEach(button=>button.addEventListener("click",()=>{activeFilter=button.dataset.filter;document.querySelectorAll(".filter-chip").forEach(b=>b.classList.toggle("active",b===button));renderFlourCards()}));
+  $("reset-button").addEventListener("click",()=>{state={...defaults};initializeSchedule();activePreset="napoli";setInputs();renderPresets();renderFlourCards();calculate();toast("Przywrócono klasyczną recepturę neapolitańską.")});
+  $("copy-button").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(getRecipeText());toast("Lista składników skopiowana.")}catch{toast("Kopiowanie niedostępne — zaznacz i skopiuj recepturę ręcznie.")}});
+  $("print-button").addEventListener("click",()=>window.print());
+  const menu=$("mobile-menu");menu.addEventListener("click",()=>{const nav=document.querySelector(".main-nav");const open=nav.classList.toggle("open");menu.setAttribute("aria-expanded",String(open))});
+  document.querySelectorAll(".main-nav a").forEach(link=>link.addEventListener("click",()=>{document.querySelector(".main-nav").classList.remove("open");menu.setAttribute("aria-expanded","false")}));
+  window.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){event.preventDefault();$("flour-search").focus();$("maki").scrollIntoView({behavior:"smooth",block:"start"})}});
+  const iosDevice=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const standalone=navigator.standalone===true||window.matchMedia("(display-mode: standalone)").matches;
+  let installTipDismissed=false;try{installTipDismissed=localStorage.getItem("pizzalab-install-tip-dismissed")==="1"}catch{}
+  if(iosDevice&&!standalone&&!installTipDismissed){$("ios-install-tip").hidden=false;document.body.classList.add("ios-install-visible")}
+  $("dismiss-install-tip").addEventListener("click",()=>{$("ios-install-tip").hidden=true;document.body.classList.remove("ios-install-visible");try{localStorage.setItem("pizzalab-install-tip-dismissed","1")}catch{}});
+  if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+init();
+

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#101210" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Pizza Lab" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="description" content="Przyjazny kalkulator ciasta na pizzę. Przeliczaj składniki, poznaj włoskie style i zaplanuj fermentację krok po kroku." />
+    <title>Pizza Lab — kalkulator ciasta i fermentacji</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon-192.png" type="image/png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="i-mark" viewBox="0 0 48 48"><path d="M5 8.5 43 2 28.5 43a2.1 2.1 0 0 1-3.8.2L5 8.5Z" fill="currentColor"/><path d="m14 13 22-4M18 20l5.5 3.2M28 13.5l4.3 2.4M20.2 29l4.4 2.6" stroke="#171915" stroke-width="2.3" stroke-linecap="round"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12.4 2.5c1.1 4.1-1 5.3-2.2 7.4-1-1.3-1.2-2.4-1.1-3.2C6.5 9.1 4.8 12 5.3 15.3A6.8 6.8 0 0 0 12 21.5a6.8 6.8 0 0 0 6.8-6.7c.1-4-2.3-8.3-6.4-12.3Zm-.3 15.8a3.3 3.3 0 0 1-3.3-3.5c0-1.1.5-2.2 1.4-3.2.3 1.1 1 1.8 2 2.3.2-1.1.7-1.8 1.4-2.7.7 1.1 1.6 2.4 1.7 3.7a3.1 3.1 0 0 1-3.2 3.4Z" fill="currentColor"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+      <symbol id="i-temp" viewBox="0 0 24 24"><path d="M14 14.7V5a3 3 0 0 0-6 0v9.7a5 5 0 1 0 6 0Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 8v9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-flour" viewBox="0 0 24 24"><path d="M12 21V4m0 7c-3 0-5-1.7-5-4m5 7c3 0 5-1.7 5-4m-5-1c-2.8 0-4.5-1.4-4.5-3.6M12 17c-2.8 0-4.5-1.4-4.5-3.6m4.5 1c2.8 0 4.5-1.4 4.5-3.6M12 6c2.8 0 4.5-1.4 4.5-3.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 2 1.8 7.1L21 12l-7.2 2.1L12 21l-1.8-6.9L3 12l7.2-2.9L12 2Zm7 13 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z" fill="currentColor"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    </svg>
+
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#home" aria-label="Pizza Lab — początek strony">
+          <span class="brand-mark"><svg><use href="#i-mark" /></svg></span>
+          <span class="brand-name">PIZZA<span>LAB</span><small>HOME PIZZA STUDIO</small></span>
+        </a>
+        <nav class="main-nav" aria-label="Główna nawigacja">
+          <a class="active" href="#kalkulator">Kalkulator</a>
+          <a href="#przepisy">Włoskie style</a>
+          <a href="#maki">Atlas mąk</a>
+          <a href="#instrukcja">Jak to zrobić</a>
+        </nav>
+        <a class="top-note" href="#instrukcja"><span class="online-dot"></span> Twoja kuchnia, twoje tempo</a>
+        <button class="mobile-menu" id="mobile-menu" aria-label="Pokaż nawigację" aria-expanded="false"><span></span><span></span></button>
+      </div>
+    </header>
+
+    <main id="home">
+      <section class="hero page-shell">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-line"></span> DOMOWA PIZZA, DOBRZE ROZPLANOWANA</div>
+          <h1>Najlepszy składnik?<br /><em>Dobry plan.</em></h1>
+          <p>Ustaw własne ciasto, zobacz gramatury na żywo i zaplanuj fermentację. Resztę zrobisz już po swojemu.</p>
+          <a class="hero-cta" href="#kalkulator">Ułóż swoją recepturę <svg><use href="#i-arrow" /></svg></a>
+          <div class="ios-install-tip" id="ios-install-tip" hidden><span class="install-share-icon">↥</span><p><b>Dodaj Pizza Lab do ekranu początkowego</b><small>W Safari: Udostępnij → Dodaj do ekranu początkowego. Włącz „Otwórz jako aplikację internetową”.</small></p><button type="button" id="dismiss-install-tip" aria-label="Zamknij wskazówkę">×</button></div>
+        </div>
+        <div class="hero-art" aria-label="Ilustracja neapolitańskiej pizzy">
+          <div class="hero-stamp"><span>FATTA<br />IN CASA</span><b>✳</b></div>
+          <svg class="pizza-illustration" viewBox="0 0 360 360" role="img" aria-label="Pizza z pomidorem i bazylią">
+            <defs><radialGradient id="crust" cx="45%" cy="38%"><stop offset="70%" stop-color="#e8b966"/><stop offset="82%" stop-color="#d89a4e"/><stop offset="100%" stop-color="#a95d39"/></radialGradient><radialGradient id="cheese"><stop offset="0" stop-color="#f2d789"/><stop offset="1" stop-color="#eac66e"/></radialGradient></defs>
+            <circle cx="180" cy="180" r="160" fill="#493628" opacity=".55"/><circle cx="180" cy="174" r="151" fill="url(#crust)"/><circle cx="180" cy="174" r="127" fill="url(#cheese)"/>
+            <path d="M80 105c17-17 42-25 64-22M240 73c17 10 30 25 36 42M69 206c7 23 23 42 43 54M222 296c22-5 43-18 58-36" stroke="#8e472d" stroke-width="8" stroke-linecap="round" opacity=".65" fill="none"/>
+            <g fill="#d6513c"><ellipse cx="128" cy="112" rx="18" ry="13" transform="rotate(-30 128 112)"/><ellipse cx="213" cy="101" rx="17" ry="13" transform="rotate(16 213 101)"/><ellipse cx="265" cy="162" rx="18" ry="13" transform="rotate(-22 265 162)"/><ellipse cx="222" cy="217" rx="18" ry="13" transform="rotate(36 222 217)"/><ellipse cx="135" cy="239" rx="18" ry="13" transform="rotate(-15 135 239)"/><ellipse cx="91" cy="171" rx="17" ry="13" transform="rotate(24 91 171)"/><ellipse cx="172" cy="173" rx="17" ry="13" transform="rotate(-8 172 173)"/></g>
+            <g fill="#4c6b3f"><path d="M169 119c-2-18 14-26 24-19-3 15-11 20-24 19Z"/><path d="M243 187c13-14 27-9 29 1-12 9-21 8-29-1Z"/><path d="M155 198c-15-9-13-22-4-27 12 9 14 18 4 27Z"/><path d="M112 144c4-17 19-20 27-12-7 14-15 18-27 12Z"/><path d="M201 259c-2-16 10-24 20-19-2 14-9 19-20 19Z"/></g>
+            <g fill="#b94c31" opacity=".8"><circle cx="105" cy="132" r="4"/><circle cx="235" cy="130" r="4"/><circle cx="195" cy="239" r="4"/><circle cx="147" cy="174" r="4"/><circle cx="255" cy="219" r="3"/><circle cx="170" cy="85" r="3"/><circle cx="98" cy="214" r="4"/><circle cx="228" cy="175" r="3"/></g>
+            <g fill="#fff2bd" opacity=".75"><circle cx="142" cy="133" r="5"/><circle cx="204" cy="144" r="4"/><circle cx="121" cy="190" r="5"/><circle cx="197" cy="192" r="4"/><circle cx="240" cy="234" r="5"/></g>
+          </svg>
+          <div class="art-label"><span class="art-label-icon"><svg><use href="#i-flame" /></svg></span><span><b>Calda, soffice, tua.</b><small>Każda dobra pizza zaczyna się od ciasta.</small></span></div>
+          <span class="hero-art-caption">NAPOLI · 01</span>
+        </div>
+        <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
+      </section>
+
+      <section class="recipe-strip page-shell" id="przepisy" aria-labelledby="recipe-strip-title">
+        <div class="strip-heading"><div><span class="section-kicker">PUNKT STARTOWY</span><h2 id="recipe-strip-title">Na jaki placek masz dziś ochotę?</h2></div><span class="strip-hint">Wybierz styl. Dopraw go po swojemu.</span></div>
+        <div class="recipe-cards" id="recipe-cards"></div>
+      </section>
+
+      <section class="calculator-section page-shell" id="kalkulator">
+        <div class="section-intro">
+          <div><span class="section-kicker">TWÓJ WARSZTAT</span><h2>Od miski do <em>idealnego brzegu.</em></h2></div>
+          <div class="live-state"><span class="online-dot"></span> Receptura aktualizuje się na żywo</div>
+        </div>
+        <div class="calculator-grid">
+          <section class="panel recipe-panel" aria-labelledby="controls-title">
+            <div class="panel-heading"><div><span class="panel-index">01 / USTAWIENIA</span><h3 id="controls-title">Zaprojektuj swoje ciasto</h3></div><span class="panel-icon"><svg><use href="#i-spark" /></svg></span></div>
+            <div class="field-group">
+              <div class="group-title"><span>WIELKOŚĆ NASTAWU</span><span class="info-dot" title="Jedna kulka to jedna porcja ciasta przed uformowaniem pizzy.">i</span></div>
+              <div class="split-fields">
+                <label class="field-card"><span>Liczba pizz</span><span class="input-with-unit"><input id="ballCount" type="number" min="1" max="30" step="1" value="4" /><small>szt.</small></span></label>
+                <label class="field-card"><span>Ciasto na pizzę</span><span class="input-with-unit"><input id="ballWeight" type="number" min="100" max="600" step="5" value="250" /><small>g</small></span></label>
+              </div>
+            </div>
+            <div class="field-group"><div class="group-title"><span>PROPORCJE CIASTA</span><span class="group-note">wartości piekarskie · % mąki</span></div>
+              <div class="ratio-fields">
+                <label class="field-card"><span>Hydratacja <b title="Ilość wody w stosunku do mąki. Procenty piekarskie liczymy od wagi mąki." aria-label="Informacja o hydracji">?</b></span><span class="input-with-unit"><input id="hydration" type="number" min="45" max="90" step="1" value="65" /><small>%</small></span><span class="field-hint">Więcej wody = bardziej otwarty miękisz.</span></label>
+                <label class="field-card"><span>Sól morska <b title="Sól podajemy jako procent wagi mąki. W typowej pizzy to około 2–3%." aria-label="Informacja o soli">?</b></span><span class="input-with-unit"><input id="salt" type="number" min="1.5" max="4" step="0.1" value="2.8" /><small>%</small></span><span class="field-hint">Wzmacnia gluten i podkreśla smak.</span></label>
+                <label class="field-card"><span>Oliwa <b title="Oliwa jest opcjonalna; częściej dodaje się ją do pizzy pieczonej na blasze." aria-label="Informacja o oliwie">?</b></span><span class="input-with-unit"><input id="oil" type="number" min="0" max="10" step="0.5" value="0" /><small>%</small></span><span class="field-hint">Opcjonalna; przydaje się do blachy.</span></label>
+                <label class="field-card"><span>Cukier <b title="Cukier nie jest konieczny. Ma sens głównie w chłodniejszym piekarniku lub wybranych stylach." aria-label="Informacja o cukrze">?</b></span><span class="input-with-unit"><input id="sugar" type="number" min="0" max="8" step="0.5" value="0" /><small>%</small></span><span class="field-hint">Przyspiesza rumienienie w chłodnym piekarniku.</span></label>
+              </div>
+            </div>
+            <div class="field-group"><div class="group-title"><span>WYBIERZ MĄKĘ I ZACZYN</span><span class="group-note">oba możesz zmienić</span></div>
+              <div class="split-fields select-fields">
+                <label class="field-card select-card"><span>Mąka bazowa</span><select id="flourSelect" aria-label="Wybierz główną mąkę"></select><span class="select-caption" id="flour-select-caption"></span></label>
+                <label class="field-card select-card"><span>Rodzaj fermentacji</span><select id="leavenSelect" aria-label="Wybierz rodzaj fermentacji"><option value="fresh">Drożdże świeże</option><option value="dry">Drożdże suszone</option><option value="starter">Aktywny zakwas 100%</option><option value="molino">Molino Grassi · Lievito Madre</option></select><span class="select-caption" id="leaven-caption"></span></label>
+              </div>
+              <div class="blend-fields" id="blend-fields">
+                <label class="field-card select-card"><span>Mąka dodatkowa · opcjonalnie</span><select id="blendFlour" aria-label="Dodaj drugą mąkę do mieszanki"></select><span class="select-caption" id="blend-caption">Przy mące pełnoziarnistej zacznij od małego udziału.</span></label>
+                <label class="field-card blend-dose-card" id="blend-dose-card" hidden><span>Udział mąki dodatkowej</span><span class="input-with-unit"><input id="blendPct" type="number" min="1" max="60" step="1" value="10" /><small>% mąki</small></span><span class="field-hint">Procent całej mąki w recepturze.</span></label>
+              </div>
+              <div class="leaven-row"><label class="leaven-dose field-card"><span id="leaven-dose-label">Ilość drożdży</span><span class="input-with-unit"><input id="leavenPct" type="number" min="0.01" max="40" step="0.01" value="0.07" /><small id="leaven-dose-unit">% mąki</small></span></label><div class="leaven-note" id="leaven-note"><span class="note-icon">↳</span><span></span></div></div>
+            </div>
+            <div class="field-group final-group"><div class="group-title"><span>OŚ CZASU CIASTA</span><span class="group-note">wpisz momenty, policzę etapy</span></div>
+              <div class="stage-fields">
+                <div class="field-card time-field"><div class="time-field-head"><label for="mixAt">Wyrobione</label><button class="time-now" type="button" data-set-now="mixAt">teraz</button></div><input id="mixAt" type="datetime-local" /></div>
+                <div class="field-card time-field"><div class="time-field-head"><label for="ballAt">Skulkowane</label><button class="time-now" type="button" data-set-now="ballAt">teraz</button></div><input id="ballAt" type="datetime-local" /></div>
+                <div class="field-card time-field"><div class="time-field-head"><label for="fridgeAt">Włożone do lodówki <small>opcjonalnie</small></label><span><button class="time-now" type="button" data-set-now="fridgeAt">teraz</button><button class="time-clear" type="button" data-clear-time="fridgeAt">bez chłodu</button></span></div><input id="fridgeAt" type="datetime-local" /></div>
+              </div>
+              <p class="schedule-hint">Wpisz datę i godzinę wyrobienia, kulkowania i ewentualnego chłodzenia. Okno użycia oraz długości etapów wyliczą się automatycznie.</p>
+              <div class="temperature-fields">
+                <label class="field-card"><span>Temperatura lodówki</span><span class="input-with-unit"><input id="coldTemp" type="number" min="1" max="12" step="1" value="4" /><small>°C</small></span></label>
+                <label class="field-card"><span>Temperatura kuchni</span><span class="input-with-unit"><input id="roomTemp" type="number" min="16" max="30" step="1" value="21" /><small>°C</small></span></label>
+              </div>
+            </div>
+            <div class="panel-footer"><span><span class="online-dot"></span> Zapisuje się na tym urządzeniu</span><button class="text-button" id="reset-button" type="button">Przywróć ustawienia</button></div>
+          </section>
+
+          <aside class="results-column" aria-label="Podsumowanie receptury i fermentacja">
+            <section class="panel dough-result">
+              <div class="result-topline"><span class="panel-index">02 / TWOJA RECEPTURA</span><span class="result-badge"><svg><use href="#i-check" /></svg> GOTOWE DO WYROBIENIA</span></div>
+              <div class="dough-headline"><div><span class="big-eyebrow">Z TEGO WYJDZIE</span><h3><span id="result-count">4</span><small> pizze</small></h3></div><div class="ball-weight-display"><span id="result-ball-weight">250</span><small>g / kulkę</small></div></div>
+              <div class="dough-art-row"><div class="mini-dough-art" aria-hidden="true"><div class="dough-bowl"><span class="dough-ball"></span><span class="dough-ball second"></span><span class="bowl-shine"></span></div><span class="flour-dust dust-one"></span><span class="flour-dust dust-two"></span></div><div class="yield-stat"><span>CAŁE CIASTO</span><b id="result-total">1 000 <small>g</small></b><small class="result-flour" id="result-flour-label">Mąka Caputo Pizzeria</small></div></div>
+              <div class="ingredient-heading"><h4>Do odważenia</h4><span>gramatura na cały nastaw</span></div>
+              <ul class="ingredient-list" id="ingredient-list"></ul>
+              <div class="result-actions"><button class="button-quiet" id="copy-button" type="button"><svg><use href="#i-copy" /></svg> Kopiuj listę</button><button class="button-quiet" id="print-button" type="button"><svg><use href="#i-flame" /></svg> Drukuj przepis</button></div>
+              <div class="result-insight" id="recipe-insight"><span class="insight-mark">i</span><p></p></div>
+              <section class="dough-advice" id="dough-advice" aria-live="polite" aria-label="Ocena zgodności receptury"></section>
+            </section>
+
+            <section class="panel chart-panel" aria-labelledby="chart-title">
+              <div class="chart-header"><div><span class="panel-index">03 / RYTM CIASTA</span><h3 id="chart-title">Szczyt i okno użycia</h3></div><span class="chart-total"><svg><use href="#i-clock" /></svg><b id="peak-window">—</b></span></div>
+              <p class="chart-description" id="schedule-summary">Oś czasu pokaże długość każdego etapu i przewidywane okno użycia.</p>
+              <div class="chart-legend"><span><i class="legend-orange"></i> Blat</span><span><i class="legend-green"></i> Lodówka</span><span id="chart-window-legend"><i class="legend-window"></i> Szczyt / użycie</span></div>
+              <div class="fermentation-chart" id="fermentation-chart"></div>
+              <div class="timeline-labels" id="timeline-labels"></div>
+              <div class="chart-footnote"><svg><use href="#i-spark" /></svg><span>To przedział orientacyjny wyliczony z mąki, rodzaju i dawki zaczynu oraz temperatur. Przed pieczeniem sprawdź kulki: powinny być napowietrzone, miękkie i rozciągać się bez kurczenia.</span></div>
+            </section>
+          </aside>
+        </div>
+      </section>
+
+      <section class="flour-section page-shell" id="maki">
+        <div class="section-intro flour-intro"><div><span class="section-kicker">MAŁY ATLAS, DUŻE MOŻLIWOŚCI</span><h2>Znajdź swoją <em>mąkę.</em></h2><p>Nie każda mąka zachowuje się tak samo. Zacznij od stylu wypieku i podpowiedzi na opakowaniu.</p></div><label class="search-box"><svg><use href="#i-flour" /></svg><input id="flour-search" type="search" placeholder="Szukaj kraju lub mąki" aria-label="Szukaj mąki" /><span>Ctrl K</span></label></div>
+        <div class="flour-filters" id="flour-filters" aria-label="Filtruj mąki"><button class="filter-chip active" data-filter="Wszystkie">Wszystkie</button><button class="filter-chip" data-filter="Pizza">Do pizzy</button><button class="filter-chip" data-filter="Mocna">Mocne ciasta</button><button class="filter-chip" data-filter="Pełnoziarnista">Pełne ziarno</button><button class="filter-chip" data-filter="Bezglutenowa">Bez glutenu</button></div>
+        <div class="flour-grid" id="flour-grid"></div>
+        <div class="flour-note"><span class="note-star">✳</span><span><b>Podpowiedź:</b> siła mąki (W) to tylko wskazówka — na domowym opakowaniu szukaj też zawartości białka. Przy długiej, chłodnej fermentacji zwykle sprawdza się mąka mocniejsza.</span><a href="#instrukcja">Poznaj podstawy <svg><use href="#i-arrow" /></svg></a></div>
+      </section>
+
+      <section class="method-section page-shell" id="instrukcja">
+        <div class="method-heading"><div><span class="section-kicker">DOBRY WYPIEK TO SPOKOJNY WYPIEK</span><h2>Jak zrobić to <em>ciasto?</em></h2><p>Prosty plan, konkretne sygnały i kilka podpowiedzi, gdy coś pójdzie inaczej.</p></div><div class="method-meta"><span class="method-meta-icon"><svg><use href="#i-clock" /></svg></span><span><small>AKTYWNA PRACA</small><b>ok. 25 minut</b></span></div></div>
+        <div class="method-layout"><div class="method-steps" id="method-steps"></div><aside class="rescue-card"><div class="rescue-top"><span class="rescue-icon"><svg><use href="#i-spark" /></svg></span><span class="panel-index">MAŁE PIZZERIE, WIELKIE RATUNKI</span></div><h3>Coś poszło <em>nie tak?</em></h3><p>Ciasto ma swoje humory. Znajdź objaw i zobacz, co możesz zrobić.</p><div class="trouble-list" id="trouble-list"></div><div class="rescue-footer"><span class="online-dot"></span> Najpierw obserwuj ciasto, potem zmieniaj plan.</div></aside></div>
+      </section>
+      <section class="closing-cta page-shell"><div><span class="section-kicker">BEN FATTO! · DOBRZE ZROBIONE</span><h2>Teraz zostało już tylko<br /><em>rozgrzać piekarnik.</em></h2></div><a href="#kalkulator" class="round-arrow" aria-label="Wróć do kalkulatora"><svg><use href="#i-arrow" /></svg></a><span class="closing-spark">✳</span></section>
+    </main>
+    <footer class="site-footer"><div class="page-shell footer-inner"><a class="brand" href="#home"><span class="brand-mark"><svg><use href="#i-mark" /></svg></span><span class="brand-name">PIZZA<span>LAB</span><small>HOME PIZZA STUDIO</small></span></a><p>Ciasto liczymy. Resztę robisz po swojemu.</p><a href="#home">Na górę ↑</a><small>© 2026 · DLA MIŁOŚNIKÓW DOBREJ PIZZY</small></div></footer>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
+
