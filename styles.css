@@ -132,3 +132,55 @@
 @media(max-width:1050px){.stage-fields{grid-template-columns:1fr}}
 .fermentation-chart{height:90px}.fermentation-chart svg{width:100%;height:100%;overflow:visible}.timeline-track{fill:#252923;stroke:#353a32;stroke-width:.7}.time-field input{width:100%;min-width:0}
 
+@media(max-width:760px){
+  .recipe-panel{padding:18px 14px 0}
+  .field-group{padding:17px 0}
+  .group-title{font-size:10px;letter-spacing:.09em;margin-bottom:11px}
+  .group-note{font-size:9px}
+  .field-card{padding:12px 13px;border-radius:9px}
+  .field-card>span:first-child{font-size:11px;min-height:20px}
+  .input-with-unit{align-items:center;margin-top:5px}
+  .input-with-unit input{font-size:23px;min-height:31px;letter-spacing:-.02em}
+  .input-with-unit small{font-size:10px}
+  .field-hint{font-size:10px;line-height:1.45;margin-top:6px}
+  .ratio-fields{gap:9px}
+  .select-card select{font-size:14px;min-height:38px}
+  .select-caption{font-size:10px;min-height:16px}
+  .leaven-row{display:grid;grid-template-columns:minmax(105px,.7fr) minmax(0,1.3fr);gap:8px}
+  .leaven-dose{width:auto}
+  .leaven-dose .input-with-unit input{font-size:22px}
+  .leaven-note{font-size:10px;line-height:1.5;padding:10px}
+  .schedule-hint{font-size:10px;line-height:1.5}
+  .time-field-head label{font-size:11px}
+  .time-field-head label small{font-size:9px}
+  .time-field input{font-size:16px;min-height:34px}
+  .time-now,.time-clear{font-size:9px;min-height:32px;padding:5px 4px}
+  .temperature-fields .field-card>span:first-child{font-size:10px}
+  .chart-description{font-size:12px;line-height:1.5}
+  .chart-legend{font-size:10px}
+  .timeline-item{font-size:10px;line-height:1.45}
+  .timeline-item b{font-size:10px}
+  .chart-footnote{font-size:11px;line-height:1.5}
+  .strip-hint{font-size:10px}
+  .recipe-card small{font-size:9px}
+  .flour-intro p,.method-heading p{font-size:11px;line-height:1.55}
+  .flour-card{padding:12px 11px}
+  .flour-card p{font-size:9px;line-height:1.5}
+  .flour-origin{font-size:8px}
+  .flour-tag{font-size:8px}
+  .flour-metrics{gap:8px}
+  .flour-metrics span{font-size:8px}
+  .flour-metrics b{font-size:9px}
+  .flour-note{font-size:10px;line-height:1.5}
+  .step-card{min-height:136px}
+  .step-copy h3{font-size:14px}
+  .step-copy p{font-size:10px;line-height:1.55}
+  .rescue-card>p{font-size:10px}
+  .trouble-item button{font-size:11px;line-height:1.45}
+  .trouble-answer{font-size:10px;line-height:1.55}
+  .rescue-footer{font-size:9px}
+}
+.field-card:focus-within{box-shadow:0 0 0 2px #bdd29a22}
+.input-with-unit input[type="text"]{-webkit-appearance:none;appearance:none;border-radius:0}
+
+

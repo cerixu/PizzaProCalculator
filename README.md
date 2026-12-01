@@ -14,6 +14,7 @@ Opublikuj repozytorium pod adresem HTTPS (na przykład przez GitHub Pages), otw�
 
 - Receptury startowe dla neapolitany, rzymskiej tondy, pizzy z blachy, alla pala i stylu sycylijskiego.
 - Przelicznik gramatur dla liczby porcji, hydracji, soli, oliwy, cukru i zaczynu.
+- Pola procentów i temperatur akceptują polski przecinek dziesiętny (np. `0,65`) oraz kropkę.
 - Świeże i suszone drożdże, aktywny zakwas o hydracji 100% oraz Molino Grassi Lievito Madre.
 - Przy wyborze Molino Grassi dawka startowa wynosi 0,65% dla długiego chłodzenia 48 h (punkt z praktyki użytkownika); procent można swobodnie zmienić. Karta produktu producenta podaje 4% jako własne zalecenie.
 - Ocena hydracji i czasu z karty konkretnej mąki, temperatury blatu i lodówki oraz dawki zaczynu.
@@ -28,4 +29,5 @@ Opublikuj repozytorium pod adresem HTTPS (na przykład przez GitHub Pages), otw�
 - Instalowalna PWA z ikoną i pamięcią offline oraz układem dostosowanym do iPhone'a.
 
 Wartości W i okna czasu są przypisane do konkretnych produktów, gdy podaje je młyn. Przy znanym W bez czasu producenta kalkulator przyjmuje jawnie oznaczony punkt startowy; nie wyprowadza W z samego białka. Hydratacja i dawka zaczynu korygują tempo, a temperatura zmienia je wyraźniej. Okno użycia pozostaje szacunkiem — zwłaszcza przy zakwasie oraz mieszankach. Ostatecznie decydują specyfikacja z opakowania i obserwacja ciasta.
+
 

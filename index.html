@@ -98,10 +98,10 @@
             </div>
             <div class="field-group"><div class="group-title"><span>PROPORCJE CIASTA</span><span class="group-note">wartości piekarskie · % mąki</span></div>
               <div class="ratio-fields">
-                <label class="field-card"><span>Hydratacja <b title="Ilość wody w stosunku do mąki. Procenty piekarskie liczymy od wagi mąki." aria-label="Informacja o hydracji">?</b></span><span class="input-with-unit"><input id="hydration" type="number" min="45" max="90" step="1" value="65" /><small>%</small></span><span class="field-hint">Więcej wody = bardziej otwarty miękisz.</span></label>
-                <label class="field-card"><span>Sól morska <b title="Sól podajemy jako procent wagi mąki. W typowej pizzy to około 2–3%." aria-label="Informacja o soli">?</b></span><span class="input-with-unit"><input id="salt" type="number" min="1.5" max="4" step="0.1" value="2.8" /><small>%</small></span><span class="field-hint">Wzmacnia gluten i podkreśla smak.</span></label>
-                <label class="field-card"><span>Oliwa <b title="Oliwa jest opcjonalna; częściej dodaje się ją do pizzy pieczonej na blasze." aria-label="Informacja o oliwie">?</b></span><span class="input-with-unit"><input id="oil" type="number" min="0" max="10" step="0.5" value="0" /><small>%</small></span><span class="field-hint">Opcjonalna; przydaje się do blachy.</span></label>
-                <label class="field-card"><span>Cukier <b title="Cukier nie jest konieczny. Ma sens głównie w chłodniejszym piekarniku lub wybranych stylach." aria-label="Informacja o cukrze">?</b></span><span class="input-with-unit"><input id="sugar" type="number" min="0" max="8" step="0.5" value="0" /><small>%</small></span><span class="field-hint">Przyspiesza rumienienie w chłodnym piekarniku.</span></label>
+                <label class="field-card"><span>Hydratacja <b title="Ilość wody w stosunku do mąki. Procenty piekarskie liczymy od wagi mąki." aria-label="Informacja o hydracji">?</b></span><span class="input-with-unit"><input id="hydration" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="65" /><small>%</small></span><span class="field-hint">Więcej wody = bardziej otwarty miękisz.</span></label>
+                <label class="field-card"><span>Sól morska <b title="Sól podajemy jako procent wagi mąki. W typowej pizzy to około 2–3%." aria-label="Informacja o soli">?</b></span><span class="input-with-unit"><input id="salt" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="2,8" /><small>%</small></span><span class="field-hint">Wzmacnia gluten i podkreśla smak.</span></label>
+                <label class="field-card"><span>Oliwa <b title="Oliwa jest opcjonalna; częściej dodaje się ją do pizzy pieczonej na blasze." aria-label="Informacja o oliwie">?</b></span><span class="input-with-unit"><input id="oil" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="0" /><small>%</small></span><span class="field-hint">Opcjonalna; przydaje się do blachy.</span></label>
+                <label class="field-card"><span>Cukier <b title="Cukier nie jest konieczny. Ma sens głównie w chłodniejszym piekarniku lub wybranych stylach." aria-label="Informacja o cukrze">?</b></span><span class="input-with-unit"><input id="sugar" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="0" /><small>%</small></span><span class="field-hint">Przyspiesza rumienienie w chłodnym piekarniku.</span></label>
               </div>
             </div>
             <div class="field-group"><div class="group-title"><span>WYBIERZ MĄKĘ I ZACZYN</span><span class="group-note">oba możesz zmienić</span></div>
@@ -111,9 +111,9 @@
               </div>
               <div class="blend-fields" id="blend-fields">
                 <label class="field-card select-card"><span>Mąka dodatkowa · opcjonalnie</span><select id="blendFlour" aria-label="Dodaj drugą mąkę do mieszanki"></select><span class="select-caption" id="blend-caption">Przy mące pełnoziarnistej zacznij od małego udziału.</span></label>
-                <label class="field-card blend-dose-card" id="blend-dose-card" hidden><span>Udział mąki dodatkowej</span><span class="input-with-unit"><input id="blendPct" type="number" min="1" max="60" step="1" value="10" /><small>% mąki</small></span><span class="field-hint">Procent całej mąki w recepturze.</span></label>
+                <label class="field-card blend-dose-card" id="blend-dose-card" hidden><span>Udział mąki dodatkowej</span><span class="input-with-unit"><input id="blendPct" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="10" /><small>% mąki</small></span><span class="field-hint">Procent całej mąki w recepturze.</span></label>
               </div>
-              <div class="leaven-row"><label class="leaven-dose field-card"><span id="leaven-dose-label">Ilość drożdży</span><span class="input-with-unit"><input id="leavenPct" type="number" min="0.01" max="40" step="0.01" value="0.07" /><small id="leaven-dose-unit">% mąki</small></span></label><div class="leaven-note" id="leaven-note"><span class="note-icon">↳</span><span></span></div></div>
+              <div class="leaven-row"><label class="leaven-dose field-card"><span id="leaven-dose-label">Ilość drożdży</span><span class="input-with-unit"><input id="leavenPct" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="0,07" /><small id="leaven-dose-unit">% mąki</small></span></label><div class="leaven-note" id="leaven-note"><span class="note-icon">↳</span><span></span></div></div>
             </div>
             <div class="field-group final-group"><div class="group-title"><span>OŚ CZASU CIASTA</span><span class="group-note">wpisz momenty, policzę etapy</span></div>
               <div class="stage-fields">
@@ -123,8 +123,8 @@
               </div>
               <p class="schedule-hint">Wpisz datę i godzinę wyrobienia, kulkowania i ewentualnego chłodzenia. Okno użycia oraz długości etapów wyliczą się automatycznie.</p>
               <div class="temperature-fields">
-                <label class="field-card"><span>Temperatura lodówki</span><span class="input-with-unit"><input id="coldTemp" type="number" min="1" max="12" step="1" value="4" /><small>°C</small></span></label>
-                <label class="field-card"><span>Temperatura kuchni</span><span class="input-with-unit"><input id="roomTemp" type="number" min="16" max="30" step="1" value="21" /><small>°C</small></span></label>
+                <label class="field-card"><span>Temperatura lodówki</span><span class="input-with-unit"><input id="coldTemp" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="4" /><small>°C</small></span></label>
+                <label class="field-card"><span>Temperatura kuchni</span><span class="input-with-unit"><input id="roomTemp" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="21" /><small>°C</small></span></label>
               </div>
             </div>
             <div class="panel-footer"><span><span class="online-dot"></span> Zapisuje się na tym urządzeniu</span><button class="text-button" id="reset-button" type="button">Przywróć ustawienia</button></div>
@@ -171,4 +171,5 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </body>
 </html>
+
 

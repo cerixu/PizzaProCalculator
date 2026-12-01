@@ -55,6 +55,7 @@ const troubles=[
 
 const $=id=>document.getElementById(id);
 const inputIds=["ballCount","ballWeight","hydration","salt","oil","sugar","blendPct","leavenPct","coldTemp","roomTemp"];
+const decimalInputIds=["hydration","salt","oil","sugar","blendPct","leavenPct","coldTemp","roomTemp"];
 let state={...defaults};let activePreset=null;let activeFilter="Wszystkie";let toastTimer;
 try{const saved=JSON.parse(localStorage.getItem("pizzalab-recipe")||"null");if(saved)state={...state,...saved}}catch{}
 activePreset=presets.find(p=>Object.entries(p.values).filter(([key])=>key!=="coldHours"&&key!=="roomHours").every(([key,value])=>state[key]===value))?.id||null;
@@ -80,11 +81,13 @@ function initializeSchedule(){
 function safeNumber(key,min,max,fallback){let val=Number(state[key]);if(!Number.isFinite(val))val=fallback;return Math.min(max,Math.max(min,val))}
 function getFlour(id){return flours.find(f=>f.id===id)||flours[0]}
 function getLeaven(){return leavenInfo[state.leaven]||leavenInfo.fresh}
-function readForm(){for(const id of inputIds)state[id]=Number($(id).value);for(const id of ["mixAt","ballAt","fridgeAt"])state[id]=$(id).value;state.flour=$("flourSelect").value;state.blendFlour=$("blendFlour").value;state.leaven=$("leavenSelect").value;}
-function setInputs(){$("flourSelect").value=state.flour;$("blendFlour").value=state.blendFlour;$("leavenSelect").value=state.leaven;for(const id of inputIds)$(id).value=state[id];for(const id of ["mixAt","ballAt","fridgeAt"])$(id).value=state[id]||""}
+function parseLocalizedNumber(value){const normalized=String(value).trim().replace(/\s/g,"").replace(",",".");if(!normalized||normalized==="."||normalized==="-"||normalized==="-.")return NaN;return Number(normalized)}
+function formatLocalizedNumber(value){return new Intl.NumberFormat("pl-PL",{useGrouping:false,maximumFractionDigits:2}).format(value)}
+function readForm(){for(const id of inputIds)state[id]=parseLocalizedNumber($(id).value);for(const id of ["mixAt","ballAt","fridgeAt"])state[id]=$(id).value;state.flour=$("flourSelect").value;state.blendFlour=$("blendFlour").value;state.leaven=$("leavenSelect").value;}
+function setInputs(){$("flourSelect").value=state.flour;$("blendFlour").value=state.blendFlour;$("leavenSelect").value=state.leaven;for(const id of inputIds)$(id).value=decimalInputIds.includes(id)?formatLocalizedNumber(state[id]):state[id];for(const id of ["mixAt","ballAt","fridgeAt"])$(id).value=state[id]||""}
 function fmt(n,d=0){return new Intl.NumberFormat("pl-PL",{minimumFractionDigits:d,maximumFractionDigits:d}).format(n)}
 function grams(n){return n<1?fmt(n,2):fmt(Math.round(n))}
-function normalizeState(){state.ballCount=safeNumber("ballCount",1,30,4);state.ballWeight=safeNumber("ballWeight",100,600,250);state.hydration=safeNumber("hydration",45,90,62);state.salt=safeNumber("salt",1.5,4,2.8);state.oil=safeNumber("oil",0,10,0);state.sugar=safeNumber("sugar",0,8,0);state.blendPct=safeNumber("blendPct",0,60,0);state.leavenPct=safeNumber("leavenPct",.01,40,.07);state.coldTemp=safeNumber("coldTemp",1,12,4);state.roomTemp=safeNumber("roomTemp",16,30,21);if(!flours.some(f=>f.id===state.flour&&f.baseDough!==false&&!f.blendOnly))state.flour="caputo";if(!flours.some(f=>f.id===state.blendFlour&&f.baseDough!==false)||state.blendFlour===state.flour)state.blendFlour="";if(!state.blendFlour)state.blendPct=0;for(const id of inputIds)$(id).value=state[id]}
+function normalizeState(){state.ballCount=safeNumber("ballCount",1,30,4);state.ballWeight=safeNumber("ballWeight",100,600,250);state.hydration=safeNumber("hydration",45,90,62);state.salt=safeNumber("salt",1.5,4,2.8);state.oil=safeNumber("oil",0,10,0);state.sugar=safeNumber("sugar",0,8,0);state.blendPct=safeNumber("blendPct",0,60,0);state.leavenPct=safeNumber("leavenPct",.01,40,.07);state.coldTemp=safeNumber("coldTemp",1,12,4);state.roomTemp=safeNumber("roomTemp",16,30,21);for(const id of decimalInputIds)state[id]=Number(state[id].toFixed(2));if(!flours.some(f=>f.id===state.flour&&f.baseDough!==false&&!f.blendOnly))state.flour="caputo";if(!flours.some(f=>f.id===state.blendFlour&&f.baseDough!==false)||state.blendFlour===state.flour)state.blendFlour="";if(!state.blendFlour)state.blendPct=0}
 function tempRate(temp){return Math.pow(2,(temp-21)/10)}
 function yeastGramsPerLiter(data=calculateData()){
   if(state.leaven!=="fresh"&&state.leaven!=="dry")return null;
@@ -347,12 +350,13 @@ function init(){
   initializeSchedule();normalizeState();renderFlourOptions();
   setInputs();renderPresets();renderFlourCards();renderTroubles();calculate();
   inputIds.forEach(id=>$(id).addEventListener("input",()=>{readForm();activePreset=null;renderPresets();renderFlourCards();calculate()}));
+  inputIds.forEach(id=>$(id).addEventListener("blur",()=>{readForm();normalizeState();$(id).value=decimalInputIds.includes(id)?formatLocalizedNumber(state[id]):state[id];calculate()}));
   for(const id of ["mixAt","ballAt","fridgeAt"])$(id).addEventListener("change",()=>{state[id]=$(id).value;activePreset=null;renderPresets();calculate()});
   document.querySelectorAll("[data-set-now]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.setNow;state[id]=localDateTimeValue(new Date());$(id).value=state[id];activePreset=null;renderPresets();calculate()}));
   document.querySelectorAll("[data-clear-time]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.clearTime;state[id]="";$(id).value="";activePreset=null;renderPresets();calculate()}));
   $("flourSelect").addEventListener("change",()=>{state.flour=$("flourSelect").value;if(state.blendFlour===state.flour){state.blendFlour="";state.blendPct=0}renderFlourOptions();activePreset=null;renderPresets();renderFlourCards();calculate()});
-  $("blendFlour").addEventListener("change",()=>{state.blendFlour=$("blendFlour").value;state.blendPct=state.blendFlour?(state.blendPct||10):0;$("blendPct").value=state.blendPct;activePreset=null;renderFlourCards();renderPresets();calculate()});
-  $("leavenSelect").addEventListener("change",()=>{state.leaven=$("leavenSelect").value;const freshReference=1.5*(state.hydration/100)/10;state.leavenPct=state.leaven==="starter"?8:state.leaven==="molino"?0.65:state.leaven==="dry"?Math.round(freshReference/3*100)/100:Math.round(freshReference*100)/100;$("leavenPct").value=state.leavenPct;activePreset=null;renderPresets();calculate()});
+  $("blendFlour").addEventListener("change",()=>{state.blendFlour=$("blendFlour").value;state.blendPct=state.blendFlour?(state.blendPct||10):0;$("blendPct").value=formatLocalizedNumber(state.blendPct);activePreset=null;renderFlourCards();renderPresets();calculate()});
+  $("leavenSelect").addEventListener("change",()=>{state.leaven=$("leavenSelect").value;const freshReference=1.5*(state.hydration/100)/10;state.leavenPct=state.leaven==="starter"?8:state.leaven==="molino"?0.65:state.leaven==="dry"?Math.round(freshReference/3*100)/100:Math.round(freshReference*100)/100;$("leavenPct").value=formatLocalizedNumber(state.leavenPct);activePreset=null;renderPresets();calculate()});
   $("flour-search").addEventListener("input",renderFlourCards);
   document.querySelectorAll(".filter-chip").forEach(button=>button.addEventListener("click",()=>{activeFilter=button.dataset.filter;document.querySelectorAll(".filter-chip").forEach(b=>b.classList.toggle("active",b===button));renderFlourCards()}));
   $("reset-button").addEventListener("click",()=>{state={...defaults};initializeSchedule();activePreset="napoli";setInputs();renderPresets();renderFlourCards();calculate();toast("Przywrócono klasyczną recepturę neapolitańską.")});
@@ -369,4 +373,5 @@ function init(){
   if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(()=>{});
 }
 init();
+
 
