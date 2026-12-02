@@ -34,7 +34,7 @@ const presets = [
   {id:"siciliana",name:"Siciliana",subtitle:"złota i sycąca",icon:"▤",values:{ballCount:1,ballWeight:750,hydration:68,salt:2.5,oil:3,sugar:1,flour:"midi-h12",blendFlour:"",blendPct:0,leaven:"fresh",leavenPct:.07,coldHours:0,roomHours:12,coldTemp:4,roomTemp:21},hint:"Mąka Midi H12 W290 jest dobrana do 12–14 godzin fermentacji podanych przez młyn. Oliwa w cieście i na blasze wspiera złoty, miękki spód."}
 ];
 
-const defaults={ballCount:4,ballWeight:250,hydration:62,salt:2.8,oil:0,sugar:0,flour:"caputo",blendFlour:"",blendPct:0,leaven:"fresh",leavenPct:.07,molinoLateMixing:true,mixAt:"",bulkStartedAt:"",bulkRestMinutes:120,roomBeforeFridgeHours:0,fridgeDurationHours:0,warmupHours:1.5,ballAt:"",fridgeAt:null,actualFridgeAt:"",stageUndo:null,coldTemp:4,roomTemp:21};
+const defaults={ballCount:4,ballWeight:250,hydration:62,salt:2.8,oil:0,sugar:0,flour:"caputo",blendFlour:"",blendPct:0,leaven:"fresh",leavenPct:.07,molinoLateMixing:true,leavenAddedAt:"",mixAt:"",bulkStartedAt:"",bulkRestMinutes:120,roomBeforeFridgeHours:0,fridgeDurationHours:0,warmupHours:1.5,ballAt:"",fridgeAt:null,actualFridgeAt:"",stageUndo:null,coldTemp:4,roomTemp:21};
 const leavenChoices=[
   {id:"fresh",title:"Świeże",detail:"Rozpuść w wodzie"},
   {id:"dry",title:"Suszone",detail:"Instant · dawka ok. 1/3"},
@@ -278,6 +278,7 @@ function renderFermentationDetail(id=selectedFermentationDetail){
   const durationRange=(min,max)=>Math.abs(max-min)<.15?formatDuration(min):`${formatDuration(min)}–${formatDuration(max)}`;
   const dose=`${formatLocalizedNumber(state.leavenPct)}% · ${leaven.label}`;
   const details={
+    leaven:{title:"Dodanie Lievito Madre",kind:"ZAPISANY ETAP",copy:"Najpierw połączono mąkę z wodą i przeprowadzono autolizę. Ten znacznik zapisuje moment dodania Molino Grassi Lievito Madre przed końcowym wyrabianiem. Zegar fermentacji receptury startuje dopiero po oznaczeniu „Wyrobione”.",stats:[["Dodano zaczyn",state.leavenAddedAt?formatMoment(parseLocalDateTime(state.leavenAddedAt)):"—"],["Następny etap","Wyrobione"]]},
     bulk:{title:"Odpoczynek masy",kind:"TWÓJ PLAN",copy:"Cała masa odpoczywa po wyrobieniu i przed podziałem. Przykryj ją. Czas na blacie liczę od chwili zapisanej niżej; całkowita fermentacja biegnie od wyrobienia.",stats:[["Wyrobione",formatMoment(plan.mixAt)],["Masa na blacie",formatMoment(parseLocalDateTime(state.bulkStartedAt)||plan.mixAt)],["Kulkowanie",formatMoment(plan.ballAt)],["Odpoczynek na blacie",formatDuration((plan.ballAt-(parseLocalDateTime(state.bulkStartedAt)||plan.mixAt))/hourMs)],["Temperatura",`${fmt(state.roomTemp)}°C`],["Zaczyn",dose]]},
     bench:{title:"Kulki w zamkniętych kuwetach",kind:"TWÓJ PLAN",copy:"Po podziale fermentują już pojedyncze kulki. Jeśli zaplanowano lodówkę, ten etap kończy się przy jej włożeniu; bez chłodzenia model szacuje dalszy czas do użycia.",stats:[["Początek",formatMoment(plan.ballAt)],["Do lodówki",plan.fridgeAt?formatMoment(plan.fridgeAt):"Bez chłodzenia"],["Czas",plan.fridgeAt?formatDuration(plan.ballRoomHoursMin):durationRange(plan.ballRoomHoursMin,plan.ballRoomHoursMax)],["Temperatura",`${fmt(state.roomTemp)}°C`]]},
     cold:{title:"Fermentacja w lodówce",kind:plan.fridgeAt?(state.fridgeDurationHours>0?"PLAN + MODEL":"FAKTYCZNY CZAS + MODEL"):"ETAP POMINIĘTY",copy:plan.fridgeAt?(state.fridgeDurationHours>0?"Porównuję Twój plan z modelowanym oknem. Jeśli nie wiesz, kiedy piec, nie ustawiaj końca chłodzenia z góry — obserwuj kulki i zapisuj faktyczne wyjęcie.":"Zapisałeś faktyczną godzinę włożenia. Nie musisz określać z góry, ile potrwa chłodzenie; model szacuje okno użycia na podstawie temperatury i receptury."):"Nie zapisano jeszcze włożenia do lodówki. Stuknij „Do lodówki”, kiedy naprawdę wstawisz kuwetę.",stats:plan.fridgeAt?[["Włożenie",formatMoment(plan.fridgeAt)],[state.fridgeDurationHours>0?"Twój plan":"Czas do szczytu · model",state.fridgeDurationHours>0?formatDuration(plan.plannedFridgeHours):durationRange(plan.fridgeHoursMin,plan.fridgeHoursMax)],["Okno użycia",plan.openEnded?`od ${formatMoment(plan.readyAtMin)}`:timeRange(plan.readyAtMin,plan.readyAtMax)],["Temperatura",`${fmt(state.coldTemp)}°C`]]:[["Stan","Jeszcze nie wstawiono"],["Temperatura lodówki",`${fmt(state.coldTemp)}°C`]]},
@@ -294,6 +295,7 @@ function renderFermentationDetail(id=selectedFermentationDetail){
 function renderMolinoMixing(){
   const option=$("molino-process-option"),steps=$("molino-mixing-steps"),enabled=state.leaven==="molino";
   option.hidden=!enabled;
+  const leavenButton=document.querySelector('[data-stage-action="leaven"]');if(leavenButton)leavenButton.hidden=!enabled;
   $("molino-late-mixing").checked=state.molinoLateMixing!==false;
   steps.hidden=!enabled||!state.molinoLateMixing;
   if(!enabled||!state.molinoLateMixing){steps.innerHTML="";return}
@@ -338,6 +340,7 @@ function updateChart(){
 
   const timelineButton=(id,title,content,extra="")=>`<button class="timeline-item timeline-detail-button ${extra} ${selectedFermentationDetail===id?"is-selected":""}" type="button" data-detail="${id}" aria-pressed="${selectedFermentationDetail===id}"><b>${title}</b><span>${content}</span></button>`;
   const items=[
+    ...(state.leaven==="molino"&&state.leavenAddedAt?[timelineButton("leaven","DODANO LIEVITO MADRE",formatMoment(parseLocalDateTime(state.leavenAddedAt)))]:[]),
     timelineButton("bulk","MASA PRZED KULKOWANIEM",`${formatDuration(plan.bulkHours)} · ${clock(plan.mixAt)} → ${clock(plan.ballAt)}`),
     timelineButton("bench","KULKI · ZAMKNIĘTE KUWETY",`${plan.fridgeAt?formatDuration(plan.ballRoomHoursMin):durationRange(plan.ballRoomHoursMin,plan.ballRoomHoursMax)}${plan.fridgeAt?` · do ${clock(plan.fridgeAt)}`:" · do użycia"}`),
     timelineButton("cold","KULKI · LODÓWKA",`${plan.fridgeAt?`${plan.plannedFridgeHours>0?`plan ${formatDuration(plan.plannedFridgeHours)}`:`zapisano ${formatMoment(plan.fridgeAt)}`} · model do szczytu ${durationRange(plan.fridgeHoursMin,plan.fridgeHoursMax)} · ${fmt(state.coldTemp)}°C`:"jeszcze nie wstawiono"}`),
@@ -352,7 +355,7 @@ function updateChart(){
   const bar=(a,b,row,color,detail)=>{if(!a||!b||b<=a)return"";const x1=xFor(a),x2=xFor(b);return`<rect class="timeline-bar ${color} chart-segment ${selectedFermentationDetail===detail?"is-selected":""}" data-detail="${detail}" role="button" tabindex="0" aria-pressed="${selectedFermentationDetail===detail}" aria-label="Pokaż szczegóły: ${detail}" x="${x1.toFixed(1)}" y="${(top+row*rowHeight).toFixed(1)}" width="${Math.max(1,x2-x1).toFixed(1)}" height="${barHeight}" rx="5"/>`};
   const middle=(a,b)=>a&&b?new Date((a.getTime()+b.getTime())/2):null;
   const takeOutMiddle=plan.plannedTakeOutAt||middle(plan.takeOutAtMin,plan.takeOutAtMax),readyMiddle=plan.plannedFinishAt||middle(plan.readyAtMin,plan.readyAtMax);
-  const markerDates=[plan.ballAt,plan.fridgeAt,takeOutMiddle,plan.readyAtMin,plan.readyAtMax].filter(Boolean);
+  const markerDates=[state.leaven==="molino"?parseLocalDateTime(state.leavenAddedAt):null,plan.ballAt,plan.fridgeAt,takeOutMiddle,plan.readyAtMin,plan.readyAtMax].filter(Boolean);
   const markerLines=markerDates.map(date=>`<line class="timeline-marker" x1="${xFor(date).toFixed(1)}" x2="${xFor(date).toFixed(1)}" y1="${top-2}" y2="${top+rowHeight*4-4}"/>`).join("");
   const overproofMarkers=[plan.overproofAtMin,plan.overproofAtMax].map((date,index)=>`<line class="timeline-overproof-marker ${index?"late":"early"}" x1="${xFor(date).toFixed(1)}" x2="${xFor(date).toFixed(1)}" y1="${top-2}" y2="${top+rowHeight*4-4}"/>`).join("");
   const rowDetails=["bulk","bench","cold","warmup"];
@@ -460,16 +463,21 @@ function init(){
   if(!doughBatches.length){const first=makeDoughRecord(state,1);doughBatches.push(first);activeDoughId=first.id}
   renderDoughPicker();
   setInputs();renderPresets();renderFlourCards();renderTroubles();calculate();
-  if(state.bulkStartedAt)$("actual-stage-feedback").textContent=`Zapamiętano początek odpoczynku masy na blacie: ${formatMoment(parseLocalDateTime(state.bulkStartedAt))}. Etap kulkowania wyliczam od tej chwili.`;
+  if(state.leaven==="molino"&&state.leavenAddedAt)$("actual-stage-feedback").textContent=`Zapamiętano dodanie Molino Grassi Lievito Madre: ${formatMoment(parseLocalDateTime(state.leavenAddedAt))}. Następnie oznacz „Wyrobione”, gdy skończysz miesienie.`;else if(state.bulkStartedAt)$("actual-stage-feedback").textContent=`Zapamiętano początek odpoczynku masy na blacie: ${formatMoment(parseLocalDateTime(state.bulkStartedAt))}. Etap kulkowania wyliczam od tej chwili.`;
   inputIds.forEach(id=>$(id).addEventListener("input",()=>{readForm();if(["bulkRestMinutes","roomBeforeFridgeHours","fridgeDurationHours"].includes(id))state.stageUndo=null;activePreset=null;renderPresets();renderFlourCards();calculate()}));
   inputIds.forEach(id=>$(id).addEventListener("blur",()=>{readForm();normalizeState();$(id).value=decimalInputIds.includes(id)?formatLocalizedNumber(state[id]):state[id];calculate()}));
   $("mixAt").addEventListener("change",()=>{state.mixAt=$("mixAt").value;state.stageUndo=null;activePreset=null;renderPresets();calculate()});
   document.querySelectorAll("[data-set-now]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.setNow;state[id]=localDateTimeValue(new Date());if(id==="mixAt"){state.bulkStartedAt=state[id];state.stageUndo=null}$(id).value=state[id];activePreset=null;renderPresets();calculate()}));
   document.querySelectorAll("[data-stage-action]").forEach(button=>button.addEventListener("click",()=>{
     const action=button.dataset.stageAction,now=new Date(),nowValue=localDateTimeValue(now),mix=parseLocalDateTime(state.mixAt);
-    const undoRecord={mixAt:state.mixAt,bulkStartedAt:state.bulkStartedAt,actualFridgeAt:state.actualFridgeAt,bulkRestMinutes:state.bulkRestMinutes,roomBeforeFridgeHours:state.roomBeforeFridgeHours,fridgeDurationHours:state.fridgeDurationHours,actionLabel:{done:"Wyrobione",bench:"Masa na blacie",ball:"Skulkowane",fridge:"Do lodówki",takeout:"Wyjęte z lodówki"}[action]||"Etap"};
+    const undoRecord={leavenAddedAt:state.leavenAddedAt,mixAt:state.mixAt,bulkStartedAt:state.bulkStartedAt,actualFridgeAt:state.actualFridgeAt,bulkRestMinutes:state.bulkRestMinutes,roomBeforeFridgeHours:state.roomBeforeFridgeHours,fridgeDurationHours:state.fridgeDurationHours,actionLabel:{leaven:"Dodano Lievito Madre",done:"Wyrobione",bench:"Masa na blacie",ball:"Skulkowane",fridge:"Do lodówki",takeout:"Wyjęte z lodówki"}[action]||"Etap"};
     let message="";
-    if(action==="done"){
+    if(action==="leaven"){
+      if(state.leaven!=="molino"){toast("Ten etap dotyczy Molino Grassi Lievito Madre.");return}
+      state.leavenAddedAt=nowValue;
+      message=`Zapisano dodanie Molino Grassi Lievito Madre: ${formatMoment(now)}. Po końcowym wyrobieniu stuknij „Wyrobione” — dopiero wtedy uruchomi się zegar fermentacji.`;
+    }else if(action==="done"){
+      if(state.leaven==="molino"&&state.molinoLateMixing&&!state.leavenAddedAt){toast("Najpierw zaznacz dodanie Lievito Madre.");return}
       state.mixAt=nowValue;state.bulkStartedAt="";state.actualFridgeAt="";
       $("mixAt").value=nowValue;
       message=`Zegar fermentacji startuje od ${formatMoment(now)}. Gdy wyciągniesz masę z dzieży na blat, stuknij „Masa na blacie”.`;
