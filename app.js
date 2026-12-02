@@ -34,7 +34,7 @@ const presets = [
   {id:"siciliana",name:"Siciliana",subtitle:"złota i sycąca",icon:"▤",values:{ballCount:1,ballWeight:750,hydration:68,salt:2.5,oil:3,sugar:1,flour:"midi-h12",blendFlour:"",blendPct:0,leaven:"fresh",leavenPct:.07,coldHours:0,roomHours:12,coldTemp:4,roomTemp:21},hint:"Mąka Midi H12 W290 jest dobrana do 12–14 godzin fermentacji podanych przez młyn. Oliwa w cieście i na blasze wspiera złoty, miękki spód."}
 ];
 
-const defaults={ballCount:4,ballWeight:250,hydration:62,salt:2.8,oil:0,sugar:0,flour:"caputo",blendFlour:"",blendPct:0,leaven:"fresh",leavenPct:.07,molinoLateMixing:true,mixAt:"",bulkStartedAt:"",bulkRestMinutes:120,roomBeforeFridgeHours:0,fridgeDurationHours:0,warmupHours:1.5,ballAt:"",fridgeAt:null,actualFridgeAt:"",stageUndo:null,coldTemp:4,roomTemp:21};
+const defaults={ballCount:4,ballWeight:250,hydration:62,salt:2.8,oil:0,sugar:0,flour:"caputo",blendFlour:"",blendPct:0,leaven:"fresh",leavenPct:.07,molinoLateMixing:true,mixAt:"",bulkStartedAt:"",bulkRestMinutes:120,roomBeforeFridgeHours:0,fridgeDurationHours:0,warmupHours:1.5,ballAt:"",fridgeAt:null,actualFridgeAt:"",stageUndo:null,coldTemp:4,roomTemp:21,doughTempMix:0,doughTempBall:0};
 const leavenChoices=[
   {id:"fresh",title:"Świeże",detail:"Rozpuść w wodzie"},
   {id:"dry",title:"Suszone",detail:"Instant · dawka ok. 1/3"},
@@ -65,8 +65,8 @@ const troubles=[
 ];
 
 const $=id=>document.getElementById(id);
-const inputIds=["ballCount","ballWeight","hydration","salt","oil","sugar","blendPct","leavenPct","bulkRestMinutes","roomBeforeFridgeHours","fridgeDurationHours","warmupHours","coldTemp","roomTemp"];
-const decimalInputIds=["hydration","salt","oil","sugar","blendPct","leavenPct","bulkRestMinutes","roomBeforeFridgeHours","fridgeDurationHours","warmupHours","coldTemp","roomTemp"];
+const inputIds=["ballCount","ballWeight","hydration","salt","oil","sugar","blendPct","leavenPct","bulkRestMinutes","roomBeforeFridgeHours","fridgeDurationHours","warmupHours","coldTemp","roomTemp","doughTempMix","doughTempBall"];
+const decimalInputIds=["hydration","salt","oil","sugar","blendPct","leavenPct","bulkRestMinutes","roomBeforeFridgeHours","fridgeDurationHours","warmupHours","coldTemp","roomTemp","doughTempMix","doughTempBall"];
 const doughStorageKey="pizzalab-doughs";
 let state={...defaults};let activePreset=null;let activeFilter="Wszystkie";let toastTimer;let loadedRecipe=null;let selectedFermentationDetail="";let doughBatches=[];let activeDoughId="";
 try{
@@ -109,11 +109,11 @@ function parseLocalizedNumber(value){const normalized=String(value).trim().repla
 function formatLocalizedNumber(value){return new Intl.NumberFormat("pl-PL",{useGrouping:false,maximumFractionDigits:2}).format(value)}
 function readForm(){for(const id of inputIds)state[id]=parseLocalizedNumber($(id).value);state.mixAt=$("mixAt").value;state.flour=$("flourSelect").value;state.blendFlour=$("blendFlour").value;}
 function renderLeavenChoices(){$("leaven-picker").innerHTML=leavenChoices.map(choice=>`<button class="leaven-choice ${state.leaven===choice.id?"selected":""}" type="button" data-leaven="${choice.id}" aria-pressed="${state.leaven===choice.id}"><span class="leaven-choice-check">${state.leaven===choice.id?"✓":""}</span><b>${choice.title}</b><small>${choice.id==="molino"?`${choice.detail} · start 0,65%`:choice.detail}</small></button>`).join("");document.querySelectorAll(".leaven-choice").forEach(button=>button.addEventListener("click",()=>{const type=button.dataset.leaven;if(state.leaven===type)return;state.leaven=type;const freshReference=1.5*(state.hydration/100)/10;state.leavenPct=type==="starter"?8:type==="molino"?0.65:type==="dry"?Math.round(freshReference/3*100)/100:Math.round(freshReference*100)/100;$("leavenPct").value=formatLocalizedNumber(state.leavenPct);activePreset=null;renderLeavenChoices();renderPresets();calculate()}))}
-function setInputs(){$("flourSelect").value=state.flour;$("blendFlour").value=state.blendFlour;renderLeavenChoices();for(const id of inputIds)$(id).value=decimalInputIds.includes(id)?formatLocalizedNumber(state[id]):state[id];$("mixAt").value=state.mixAt||"";updateScheduleMoments()}
+function setInputs(){$("flourSelect").value=state.flour;$("blendFlour").value=state.blendFlour;renderLeavenChoices();for(const id of inputIds)$(id).value=decimalInputIds.includes(id)?formatLocalizedNumber(state[id]):state[id];$("doughTempMix").value=state.doughTempMix?formatLocalizedNumber(state.doughTempMix):"";$("doughTempBall").value=state.doughTempBall?formatLocalizedNumber(state.doughTempBall):"";$("mixAt").value=state.mixAt||"";updateScheduleMoments()}
 function fmt(n,d=0){return new Intl.NumberFormat("pl-PL",{minimumFractionDigits:d,maximumFractionDigits:d}).format(n)}
 function grams(n){return n<1?fmt(n,2):fmt(Math.round(n))}
 function updateScheduleMoments(){const mix=parseLocalDateTime(state.mixAt);if(!mix){state.ballAt="";state.fridgeAt="";return}const bulkStart=parseLocalDateTime(state.bulkStartedAt)||mix,actualFridge=parseLocalDateTime(state.actualFridgeAt),bulkMinutes=Math.max(0,Number(state.bulkRestMinutes)||0),roomHours=Math.max(0,Number(state.roomBeforeFridgeHours)||0),coldHours=Math.max(0,Number(state.fridgeDurationHours)||0);const ball=addHours(bulkStart,bulkMinutes/60);state.ballAt=localDateTimeValue(ball);state.fridgeAt=actualFridge?localDateTimeValue(actualFridge):coldHours>0?localDateTimeValue(addHours(ball,roomHours)):""}
-function normalizeState(){state.ballCount=Math.round(safeNumber("ballCount",1,500,4));state.ballWeight=Math.round(safeNumber("ballWeight",1,2000,250));state.hydration=safeNumber("hydration",45,90,62);state.salt=safeNumber("salt",1.5,4,2.8);state.oil=safeNumber("oil",0,10,0);state.sugar=safeNumber("sugar",0,8,0);state.blendPct=safeNumber("blendPct",0,60,0);state.leavenPct=safeNumber("leavenPct",.01,40,.07);state.bulkRestMinutes=safeNumber("bulkRestMinutes",0,4320,120);state.roomBeforeFridgeHours=safeNumber("roomBeforeFridgeHours",0,72,0);state.fridgeDurationHours=safeNumber("fridgeDurationHours",0,336,0);state.warmupHours=safeNumber("warmupHours",0,24,1.5);state.coldTemp=safeNumber("coldTemp",1,12,4);state.roomTemp=safeNumber("roomTemp",16,30,21);for(const id of decimalInputIds)state[id]=Number(state[id].toFixed(2));if(!flours.some(f=>f.id===state.flour&&f.baseDough!==false&&!f.blendOnly))state.flour="caputo";if(!flours.some(f=>f.id===state.blendFlour&&f.baseDough!==false)||state.blendFlour===state.flour)state.blendFlour="";if(!state.blendFlour)state.blendPct=0;updateScheduleMoments()}
+function normalizeState(){state.ballCount=Math.round(safeNumber("ballCount",1,500,4));state.ballWeight=Math.round(safeNumber("ballWeight",1,2000,250));state.hydration=safeNumber("hydration",45,90,62);state.salt=safeNumber("salt",1.5,4,2.8);state.oil=safeNumber("oil",0,10,0);state.sugar=safeNumber("sugar",0,8,0);state.blendPct=safeNumber("blendPct",0,60,0);state.leavenPct=safeNumber("leavenPct",.01,40,.07);state.bulkRestMinutes=safeNumber("bulkRestMinutes",0,4320,120);state.roomBeforeFridgeHours=safeNumber("roomBeforeFridgeHours",0,72,0);state.fridgeDurationHours=safeNumber("fridgeDurationHours",0,336,0);state.warmupHours=safeNumber("warmupHours",0,24,1.5);state.coldTemp=safeNumber("coldTemp",1,12,4);state.roomTemp=safeNumber("roomTemp",16,30,21);state.doughTempMix=safeNumber("doughTempMix",0,35,0);state.doughTempBall=safeNumber("doughTempBall",0,35,0);for(const id of decimalInputIds)state[id]=Number(state[id].toFixed(2));if(!flours.some(f=>f.id===state.flour&&f.baseDough!==false&&!f.blendOnly))state.flour="caputo";if(!flours.some(f=>f.id===state.blendFlour&&f.baseDough!==false)||state.blendFlour===state.flour)state.blendFlour="";if(!state.blendFlour)state.blendPct=0;updateScheduleMoments()}
 function tempRate(temp){return Math.pow(2,(temp-21)/10)}
 function yeastGramsPerLiter(data=calculateData()){
   if(state.leaven!=="fresh"&&state.leaven!=="dry")return null;
@@ -162,13 +162,14 @@ function calculateFermentationPlan(){
   const structureTolerance=Math.max(.1,Math.min(.3,.22+strengthTolerance-hydrationPenalty-blendPenalty));
   const overproofTargetMin=targetMax*(1+structureTolerance);
   const overproofTargetMax=overproofTargetMin*(1+Math.max(.12,uncertainty*.6));
-  const roomRate=tempRate(state.roomTemp)*activity,coldRate=tempRate(state.coldTemp)*activity,warmupHours=state.warmupHours;
+  const doughMixTemp=state.doughTempMix||state.roomTemp,doughBallTemp=state.doughTempBall||state.roomTemp;const bulkRate=tempRate((doughMixTemp+state.roomTemp)/2)*activity,ballRate=tempRate((doughBallTemp+state.roomTemp)/2)*activity,roomRate=tempRate(state.roomTemp)*activity,coldRate=tempRate(state.coldTemp)*activity,warmupHours=state.warmupHours;
   const hoursFrom=(a,b)=>(b-a)/hourMs;
   let readyAtMin,readyAtMax,overproofAtMin,overproofAtMax,takeOutAtMin=null,takeOutAtMax=null,fridgeHoursMin=0,fridgeHoursMax=0,warmupHoursMin=0,warmupHoursMax=0,ballRoomHoursMin,ballRoomHoursMax;
   if(fridgeAt){
-    const preFridgeEquivalent=hoursFrom(mixAt,fridgeAt)*roomRate;
+    const bulkEquivalent=bulkHours*bulkRate,preFridgeEquivalent=bulkEquivalent+Math.max(0,hoursFrom(ballAt,fridgeAt))*ballRate;
     const timeToThreshold=target=>{
-      if(target<=preFridgeEquivalent)return addHours(mixAt,target/roomRate);
+      if(target<=bulkEquivalent)return addHours(mixAt,target/bulkRate);
+      if(target<=preFridgeEquivalent)return addHours(ballAt,(target-bulkEquivalent)/ballRate);
       const afterWarmup=target-preFridgeEquivalent-warmupHours*roomRate;
       if(afterWarmup<=0)return addHours(fridgeAt,(target-preFridgeEquivalent)/roomRate);
       const coldHours=afterWarmup/coldRate;
@@ -181,15 +182,17 @@ function calculateFermentationPlan(){
     fridgeHoursMin=Math.max(0,hoursFrom(fridgeAt,takeOutAtMin));fridgeHoursMax=Math.max(0,hoursFrom(fridgeAt,takeOutAtMax));
     ballRoomHoursMin=Math.max(0,hoursFrom(ballAt,fridgeAt));ballRoomHoursMax=ballRoomHoursMin;
   }else{
-    readyAtMin=addHours(mixAt,targetMin/roomRate);readyAtMax=addHours(mixAt,targetMax/roomRate);
-    overproofAtMin=addHours(mixAt,overproofTargetMin/roomRate);overproofAtMax=addHours(mixAt,overproofTargetMax/roomRate);
+    const bulkEquivalent=bulkHours*bulkRate;const timeFromMix=target=>target<=bulkEquivalent?addHours(mixAt,target/bulkRate):addHours(ballAt,(target-bulkEquivalent)/ballRate);
+    readyAtMin=timeFromMix(targetMin);readyAtMax=timeFromMix(targetMax);
+    overproofAtMin=timeFromMix(overproofTargetMin);overproofAtMax=timeFromMix(overproofTargetMax);
     ballRoomHoursMin=Math.max(0,hoursFrom(ballAt,readyAtMin));ballRoomHoursMax=Math.max(0,hoursFrom(ballAt,readyAtMax));
   }
   const plannedTakeOutAt=fridgeAt&&state.fridgeDurationHours>0?addHours(fridgeAt,state.fridgeDurationHours):null;
   const plannedFinishAt=plannedTakeOutAt?addHours(plannedTakeOutAt,warmupHours):null;
   const displayEnd=[readyAtMax,plannedFinishAt,overproofAtMax].filter(Boolean).reduce((latest,date)=>date>latest?date:latest);
   const outsideFridgeHoursMin=ballRoomHoursMin+warmupHoursMin,outsideFridgeHoursMax=ballRoomHoursMax+warmupHoursMax;
-  return{valid:true,mixAt,ballAt,fridgeAt,bulkHours,bulkBenchHours:hoursFrom(parseLocalDateTime(state.bulkStartedAt)||mixAt,ballAt),ballRoomHoursMin,ballRoomHoursMax,outsideFridgeHoursMin,outsideFridgeHoursMax,fridgeHoursMin,fridgeHoursMax,warmupHoursMin,warmupHoursMax,takeOutAtMin,takeOutAtMax,plannedTakeOutAt,plannedFinishAt,plannedFridgeHours:state.fridgeDurationHours,plannedWarmupHours:warmupHours,readyAtMin,readyAtMax,overproofAtMin,overproofAtMax,displayEnd,openEnded,totalMinHours:hoursFrom(mixAt,readyAtMin),totalMaxHours:hoursFrom(mixAt,readyAtMax),reference,activity,uncertainty,flour,chillTooLate:Boolean(fridgeAt&&readyAtMin<fridgeAt),ballingTooLate:readyAtMin<ballAt};
+  const bulkProgress=bulkHours*bulkRate,coldBudget=state.fridgeDurationHours*coldRate+warmupHours*roomRate;const recommendedFridgeAtMin=state.fridgeDurationHours>0?addHours(ballAt,Math.max(0,(targetMin-bulkProgress-coldBudget)/ballRate)):null,recommendedFridgeAtMax=state.fridgeDurationHours>0?addHours(ballAt,Math.max(0,(targetMax-bulkProgress-coldBudget)/ballRate)):null;
+  return{valid:true,mixAt,ballAt,fridgeAt,bulkHours,bulkRate,ballRate,doughMixTemp:state.doughTempMix,doughBallTemp:state.doughTempBall,recommendedFridgeAtMin,recommendedFridgeAtMax,bulkBenchHours:hoursFrom(parseLocalDateTime(state.bulkStartedAt)||mixAt,ballAt),ballRoomHoursMin,ballRoomHoursMax,outsideFridgeHoursMin,outsideFridgeHoursMax,fridgeHoursMin,fridgeHoursMax,warmupHoursMin,warmupHoursMax,takeOutAtMin,takeOutAtMax,plannedTakeOutAt,plannedFinishAt,plannedFridgeHours:state.fridgeDurationHours,plannedWarmupHours:warmupHours,readyAtMin,readyAtMax,overproofAtMin,overproofAtMax,displayEnd,openEnded,totalMinHours:hoursFrom(mixAt,readyAtMin),totalMaxHours:hoursFrom(mixAt,readyAtMax),reference,activity,uncertainty,flour,chillTooLate:Boolean(fridgeAt&&readyAtMin<fridgeAt),ballingTooLate:readyAtMin<ballAt};
 }
 function calculate(){
   normalizeState();
@@ -323,7 +326,8 @@ function updateChart(){
   const durationRange=(min,max)=>Math.abs(max-min)<.15?formatDuration(min):`${formatDuration(min)}–${formatDuration(max)}`;
   const clock=date=>new Intl.DateTimeFormat("pl-PL",{hour:"2-digit",minute:"2-digit"}).format(date);
   const fridgeHint=plan.fridgeAt?` · lodówka od ${formatMoment(plan.fridgeAt)} · ${plan.plannedTakeOutAt?`planowane wyjęcie ${formatMoment(plan.plannedTakeOutAt)}`:"czas wyjęcia nieustalony"}`:" · chłodzenie nie jest jeszcze zaplanowane";
-  $("schedule-hint").textContent=`Wstępny szacunek: kulkowanie około ${formatMoment(plan.ballAt)}${fridgeHint}. Zapisuj rzeczywiste etapy, aby aktualizować oś.`;
+  const fridgeRecommendation=!plan.fridgeAt&&plan.recommendedFridgeAtMin?` · sugerowane włożenie do lodówki: ${formatWindow(plan.recommendedFridgeAtMin,plan.recommendedFridgeAtMax)}`:"";
+  $("schedule-hint").textContent=`Wstępny szacunek: kulkowanie około ${formatMoment(plan.ballAt)}${fridgeHint}${fridgeRecommendation}. Zapisuj rzeczywiste etapy, aby aktualizować oś.`;
   if(plan.ballingTooLate){
     $("schedule-summary").textContent=`Szacowane okno użycia zaczyna się przed planowanym kulkowaniem. Skróć odpoczynek masy, a po podziale sprawdź sprężystość kulek. ${overproofText}.`;
   }else if(plan.chillTooLate){
