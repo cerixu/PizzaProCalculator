@@ -294,6 +294,7 @@ function renderFermentationDetail(id=selectedFermentationDetail){
 function renderMolinoMixing(){
   const option=$("molino-process-option"),steps=$("molino-mixing-steps"),enabled=state.leaven==="molino";
   option.hidden=!enabled;
+  $("molino-late-mixing").checked=state.molinoLateMixing!==false;
   steps.hidden=!enabled||!state.molinoLateMixing;
   if(!enabled||!state.molinoLateMixing){steps.innerHTML="";return}
   const data=calculateData(),initialWater=data.water*.9,finalWater=data.water-initialWater;
