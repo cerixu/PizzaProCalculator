@@ -326,7 +326,7 @@ function updateChart(){
   const durationRange=(min,max)=>Math.abs(max-min)<.15?formatDuration(min):`${formatDuration(min)}–${formatDuration(max)}`;
   const clock=date=>new Intl.DateTimeFormat("pl-PL",{hour:"2-digit",minute:"2-digit"}).format(date);
   const fridgeHint=plan.fridgeAt?` · lodówka od ${formatMoment(plan.fridgeAt)} · ${plan.plannedTakeOutAt?`planowane wyjęcie ${formatMoment(plan.plannedTakeOutAt)}`:"czas wyjęcia nieustalony"}`:" · chłodzenie nie jest jeszcze zaplanowane";
-  const fridgeRecommendation=!plan.fridgeAt&&plan.recommendedFridgeAtMin?` · sugerowane włożenie do lodówki: ${formatWindow(plan.recommendedFridgeAtMin,plan.recommendedFridgeAtMax)}`:"";
+  const fridgeRecommendation=!state.actualFridgeAt&&plan.recommendedFridgeAtMin?` · sugerowane włożenie do lodówki: ${formatWindow(plan.recommendedFridgeAtMin,plan.recommendedFridgeAtMax)}`:"";
   $("schedule-hint").textContent=`Wstępny szacunek: kulkowanie około ${formatMoment(plan.ballAt)}${fridgeHint}${fridgeRecommendation}. Zapisuj rzeczywiste etapy, aby aktualizować oś.`;
   if(plan.ballingTooLate){
     $("schedule-summary").textContent=`Szacowane okno użycia zaczyna się przed planowanym kulkowaniem. Skróć odpoczynek masy, a po podziale sprawdź sprężystość kulek. ${overproofText}.`;
