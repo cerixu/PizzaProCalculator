@@ -291,6 +291,22 @@ function renderFermentationDetail(id=selectedFermentationDetail){
   const detail=details[id]||details.peak;
   $("fermentation-detail-kind").textContent=detail.kind;$("fermentation-detail-title").textContent=detail.title;$("fermentation-detail-copy").textContent=detail.copy;
   $("fermentation-detail-stats").innerHTML=detail.stats.map(([label,value])=>`<div class="fermentation-detail-stat"><span>${label}</span><b>${value}</b></div>`).join("");
+  const editableFields={
+    bulk:[["mixAt","Koniec wyrabiania","date"],["bulkStartedAt","Początek odpoczynku masy","date"],["manualBallAt","Godzina kulkowania","date"],["bulkRestMinutes","Czas odpoczynku masy","min"],["doughTempMix","Temperatura ciasta po wyrabianiu","temp"],["benchTemp","Temperatura blatu","temp"]],
+    bench:[["manualBallAt","Godzina kulkowania","date"],["actualFridgeAt","Godzina włożenia do lodówki","date"],["roomBeforeFridgeHours","Czas kulek na blacie","h"],["doughTempBall","Temperatura ciasta po kulkowaniu","temp"],["roomTemp","Temperatura kuchni","temp"]],
+    cold:[["actualFridgeAt","Godzina włożenia do lodówki","date"],["fridgeDurationHours","Czas w lodówce","h"],["coldTemp","Temperatura lodówki","temp"]],
+    warmup:[["warmupHours","Czas ogrzewania po wyjęciu","h"],["roomTemp","Temperatura kuchni","temp"]],
+    peak:[["doughTempMix","Temperatura ciasta po wyrabianiu","temp"],["doughTempBall","Temperatura ciasta po kulkowaniu","temp"],["benchTemp","Temperatura blatu","temp"],["roomTemp","Temperatura kuchni","temp"],["coldTemp","Temperatura lodówki","temp"]],
+    overproof:[["doughTempMix","Temperatura ciasta po wyrabianiu","temp"],["doughTempBall","Temperatura ciasta po kulkowaniu","temp"],["benchTemp","Temperatura blatu","temp"],["roomTemp","Temperatura kuchni","temp"],["coldTemp","Temperatura lodówki","temp"]]
+  }[id]||[];
+  const editor=editableFields.map(([key,label,kind])=>{
+    const value=state[key]??"";
+    const type=kind==="date"?"datetime-local":"text";
+    const shown=kind==="date"?String(value):formatLocalizedNumber(value);
+    const unit=kind==="temp"?"°C":kind==="min"?"min":kind==="h"?"h":"";
+    return `<label class="fermentation-edit-field"><span>${label}</span><span class="fermentation-edit-input"><input data-detail-edit="${key}" type="${type}" ${kind!=="date"?'inputmode="decimal" enterkeyhint="done"':''} value="${shown}" /><small>${unit}</small></span></label>`;
+  }).join("");
+  $("fermentation-detail-editor").innerHTML=editor?`<div class="fermentation-edit-heading">EDYTUJ TEN ETAP</div><div class="fermentation-edit-grid">${editor}</div><p class="fermentation-edit-note">Zmień wartość, zatwierdź — harmonogram i dalsze etapy przeliczą się automatycznie.</p>`:"";
   $("fermentation-detail").hidden=false;
   document.querySelectorAll("[data-detail]").forEach(element=>{const selected=element.dataset.detail===id;element.classList.toggle("is-selected",selected);element.setAttribute("aria-pressed",String(selected))});
 }
@@ -556,6 +572,25 @@ function init(){
   ["fermentation-chart","timeline-labels"].forEach(id=>{
     $(id).addEventListener("click",activateFermentationDetail);
     $(id).addEventListener("keydown",activateFermentationDetail);
+  });
+  $("fermentation-detail-editor").addEventListener("change",event=>{
+    const input=event.target.closest("[data-detail-edit]");
+    if(!input)return;
+    const key=input.dataset.detailEdit;
+    state[key]=input.type==="datetime-local"?input.value:parseLocalizedNumber(input.value);
+    if(key==="bulkRestMinutes")state.manualBallAt="";
+    if(key==="manualBallAt"||key==="bulkStartedAt"){
+      const start=parseLocalDateTime(state.bulkStartedAt)||parseLocalDateTime(state.mixAt),ball=parseLocalDateTime(state.manualBallAt);
+      if(start&&ball)state.bulkRestMinutes=Math.max(0,(ball-start)/60000);
+    }
+    if(key==="actualFridgeAt"){
+      const ball=parseLocalDateTime(state.manualBallAt)||parseLocalDateTime(state.ballAt),fridge=parseLocalDateTime(state.actualFridgeAt);
+      if(ball&&fridge)state.roomBeforeFridgeHours=Math.max(0,(fridge-ball)/hourMs);
+    }
+    state.stageUndo=null;activePreset=null;
+    renderPresets();setInputs();calculate();
+    if(selectedFermentationDetail)renderFermentationDetail(selectedFermentationDetail);
+    toast("Etap przeliczony i zapisany.");
   });
   $("fermentation-detail-close").addEventListener("click",()=>{
     selectedFermentationDetail="";
