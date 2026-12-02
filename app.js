@@ -66,7 +66,7 @@ const troubles=[
 
 const $=id=>document.getElementById(id);
 const inputIds=["ballCount","ballWeight","hydration","salt","oil","sugar","blendPct","leavenPct","bulkRestMinutes","roomBeforeFridgeHours","fridgeDurationHours","warmupHours","coldTemp","roomTemp","benchTemp","doughTempMix","doughTempBall"];
-const decimalInputIds=["hydration","salt","oil","sugar","blendPct","leavenPct","bulkRestMinutes","roomBeforeFridgeHours","fridgeDurationHours","warmupHours","coldTemp","roomTemp","doughTempMix","doughTempBall"];
+const decimalInputIds=["hydration","salt","oil","sugar","blendPct","leavenPct","bulkRestMinutes","roomBeforeFridgeHours","fridgeDurationHours","warmupHours","coldTemp","roomTemp","benchTemp","doughTempMix","doughTempBall"];
 const doughStorageKey="pizzalab-doughs";
 let state={...defaults};let activePreset=null;let activeFilter="Wszystkie";let toastTimer;let loadedRecipe=null;let selectedFermentationDetail="";let doughBatches=[];let activeDoughId="";
 try{
@@ -481,7 +481,7 @@ function init(){
   renderDoughPicker();
   setInputs();renderPresets();renderFlourCards();renderTroubles();calculate();
   if(state.bulkStartedAt)$("actual-stage-feedback").textContent=`Zapamiętano początek odpoczynku masy na blacie: ${formatMoment(parseLocalDateTime(state.bulkStartedAt))}. Etap kulkowania wyliczam od tej chwili.`;
-  inputIds.forEach(id=>$(id).addEventListener("input",()=>{readForm();if(["bulkRestMinutes","roomBeforeFridgeHours","fridgeDurationHours"].includes(id))state.stageUndo=null;activePreset=null;renderPresets();renderFlourCards();calculate()}));
+  inputIds.forEach(id=>$(id).addEventListener("input",()=>{readForm();if(["bulkRestMinutes","roomBeforeFridgeHours","fridgeDurationHours"].includes(id)){state.stageUndo=null;if(id==="bulkRestMinutes"){state.manualBallAt="";$("manualBallAt").value=""}if(id==="roomBeforeFridgeHours"){state.actualFridgeAt="";$("actualFridgeAt").value=""}}activePreset=null;renderPresets();renderFlourCards();calculate()}));
   inputIds.forEach(id=>$(id).addEventListener("blur",()=>{readForm();normalizeState();$(id).value=(id==="doughTempMix"||id==="doughTempBall")&&!state[id]?"":decimalInputIds.includes(id)?formatLocalizedNumber(state[id]):state[id];calculate()}));
   ["mixAt","bulkStartedAt","manualBallAt","actualFridgeAt"].forEach(id=>$(id).addEventListener("change",()=>{
     state[id]=$(id).value;
@@ -493,11 +493,11 @@ function init(){
   document.querySelectorAll("[data-set-now]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.setNow;state[id]=localDateTimeValue(new Date());if(id==="mixAt"){state.bulkStartedAt=state[id];state.stageUndo=null}$(id).value=state[id];activePreset=null;renderPresets();calculate()}));
   document.querySelectorAll("[data-stage-action]").forEach(button=>button.addEventListener("click",()=>{
     const action=button.dataset.stageAction,now=new Date(),nowValue=localDateTimeValue(now),mix=parseLocalDateTime(state.mixAt);
-    const undoRecord={mixAt:state.mixAt,bulkStartedAt:state.bulkStartedAt,actualFridgeAt:state.actualFridgeAt,bulkRestMinutes:state.bulkRestMinutes,roomBeforeFridgeHours:state.roomBeforeFridgeHours,fridgeDurationHours:state.fridgeDurationHours,actionLabel:{done:"Wyrobione",bench:"Masa na blacie",ball:"Skulkowane",fridge:"Do lodówki",takeout:"Wyjęte z lodówki"}[action]||"Etap"};
+    const undoRecord={mixAt:state.mixAt,bulkStartedAt:state.bulkStartedAt,manualBallAt:state.manualBallAt,actualFridgeAt:state.actualFridgeAt,bulkRestMinutes:state.bulkRestMinutes,roomBeforeFridgeHours:state.roomBeforeFridgeHours,fridgeDurationHours:state.fridgeDurationHours,actionLabel:{done:"Wyrobione",bench:"Masa na blacie",ball:"Skulkowane",fridge:"Do lodówki",takeout:"Wyjęte z lodówki"}[action]||"Etap"};
     let message="";
     if(action==="done"){
       state.mixAt=nowValue;state.bulkStartedAt="";state.manualBallAt="";state.actualFridgeAt="";
-      $("mixAt").value=nowValue;
+      $("mixAt").value=nowValue;$("bulkStartedAt").value="";$("manualBallAt").value="";$("actualFridgeAt").value="";
       message=`Zegar fermentacji startuje od ${formatMoment(now)}. Gdy wyciągniesz masę z dzieży na blat, stuknij „Masa na blacie”.`;
     }else if(!mix){toast("Najpierw stuknij „Wyrobione”, żeby uruchomić zegar.");return}
     else if(action==="bench"){
