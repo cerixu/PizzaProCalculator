@@ -466,7 +466,7 @@ function init(){
   setInputs();renderPresets();renderFlourCards();renderTroubles();calculate();
   if(state.bulkStartedAt)$("actual-stage-feedback").textContent=`Zapamiętano początek odpoczynku masy na blacie: ${formatMoment(parseLocalDateTime(state.bulkStartedAt))}. Etap kulkowania wyliczam od tej chwili.`;
   inputIds.forEach(id=>$(id).addEventListener("input",()=>{readForm();if(["bulkRestMinutes","roomBeforeFridgeHours","fridgeDurationHours"].includes(id))state.stageUndo=null;activePreset=null;renderPresets();renderFlourCards();calculate()}));
-  inputIds.forEach(id=>$(id).addEventListener("blur",()=>{readForm();normalizeState();$(id).value=decimalInputIds.includes(id)?formatLocalizedNumber(state[id]):state[id];calculate()}));
+  inputIds.forEach(id=>$(id).addEventListener("blur",()=>{readForm();normalizeState();$(id).value=(id==="doughTempMix"||id==="doughTempBall")&&!state[id]?"":decimalInputIds.includes(id)?formatLocalizedNumber(state[id]):state[id];calculate()}));
   $("mixAt").addEventListener("change",()=>{state.mixAt=$("mixAt").value;state.stageUndo=null;activePreset=null;renderPresets();calculate()});
   document.querySelectorAll("[data-set-now]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.setNow;state[id]=localDateTimeValue(new Date());if(id==="mixAt"){state.bulkStartedAt=state[id];state.stageUndo=null}$(id).value=state[id];activePreset=null;renderPresets();calculate()}));
   document.querySelectorAll("[data-stage-action]").forEach(button=>button.addEventListener("click",()=>{
