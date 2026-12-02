@@ -374,7 +374,7 @@ function renderPresets(){
   $("recipe-cards").innerHTML=presets.map(p=>`<button type="button" class="recipe-card ${activePreset===p.id?"selected":""}" data-preset="${p.id}" style="--card-accent:${p.id==="teglia"?"#bdca8d":p.id==="pala"?"#a69b70":"#e47e56"}"><span class="recipe-card-icon">${p.icon}</span><span><b>${p.name}</b><small>${p.subtitle}</small></span><svg class="card-arrow"><use href="#i-arrow" /></svg></button>`).join("");
   document.querySelectorAll(".recipe-card").forEach(button=>button.addEventListener("click",()=>applyPreset(button.dataset.preset)));
 }
-function applyPreset(id){const preset=presets.find(p=>p.id===id);if(!preset)return;activePreset=id;state={...state,...preset.values};state.mixAt="";state.bulkStartedAt="";state.actualFridgeAt="";state.stageUndo=null;state.bulkRestMinutes=preset.id==="romana"?60:120;state.fridgeDurationHours=Number(preset.values.coldHours)||0;state.roomBeforeFridgeHours=state.fridgeDurationHours?Math.max(0,(Number(preset.values.roomHours)||0)-state.bulkRestMinutes/60):0;delete state.coldHours;delete state.roomHours;updateScheduleMoments();setInputs();renderPresets();renderFlourCards();calculate();}
+function applyPreset(id){const preset=presets.find(p=>p.id===id);if(!preset)return;activePreset=id;state={...state,...preset.values};state.mixAt="";state.bulkStartedAt="";state.manualBallAt="";state.actualFridgeAt="";state.stageUndo=null;state.bulkRestMinutes=preset.id==="romana"?60:120;state.fridgeDurationHours=Number(preset.values.coldHours)||0;state.roomBeforeFridgeHours=state.fridgeDurationHours?Math.max(0,(Number(preset.values.roomHours)||0)-state.bulkRestMinutes/60):0;delete state.coldHours;delete state.roomHours;updateScheduleMoments();setInputs();renderPresets();renderFlourCards();calculate();}
 function renderFlourOptions(){
   const primary=flours.filter(f=>f.baseDough!==false&&!f.blendOnly);
   const secondary=flours.filter(f=>f.baseDough!==false&&f.id!==state.flour);
@@ -486,11 +486,11 @@ function init(){
   ["mixAt","bulkStartedAt","manualBallAt","actualFridgeAt"].forEach(id=>$(id).addEventListener("change",()=>{
     state[id]=$(id).value;
     const mix=parseLocalDateTime(state.mixAt),bulk=parseLocalDateTime(state.bulkStartedAt)||mix,ball=parseLocalDateTime(state.manualBallAt),fridge=parseLocalDateTime(state.actualFridgeAt);
-    if(id==="manualBallAt"&&ball&&bulk)state.bulkRestMinutes=Math.max(0,(ball-bulk)/60000);
+    if(id==="manualBallAt"&&ball&&bulk)state.bulkRestMinutes=Math.max(0,(ball-bulk)/60000);if(id==="bulkStartedAt"&&ball&&bulk)state.bulkRestMinutes=Math.max(0,(ball-bulk)/60000);
     if(id==="actualFridgeAt"&&ball&&fridge)state.roomBeforeFridgeHours=Math.max(0,(fridge-ball)/hourMs);
     state.stageUndo=null;activePreset=null;renderPresets();setInputs();calculate();
   }));
-  document.querySelectorAll("[data-set-now]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.setNow;state[id]=localDateTimeValue(new Date());if(id==="mixAt"){state.bulkStartedAt=state[id];state.stageUndo=null}$(id).value=state[id];activePreset=null;renderPresets();calculate()}));
+  document.querySelectorAll("[data-set-now]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.setNow;state[id]=localDateTimeValue(new Date());if(id==="mixAt"){state.bulkStartedAt=state[id];$("bulkStartedAt").value=state[id];state.stageUndo=null}$(id).value=state[id];activePreset=null;renderPresets();calculate()}));
   document.querySelectorAll("[data-stage-action]").forEach(button=>button.addEventListener("click",()=>{
     const action=button.dataset.stageAction,now=new Date(),nowValue=localDateTimeValue(now),mix=parseLocalDateTime(state.mixAt);
     const undoRecord={mixAt:state.mixAt,bulkStartedAt:state.bulkStartedAt,manualBallAt:state.manualBallAt,actualFridgeAt:state.actualFridgeAt,bulkRestMinutes:state.bulkRestMinutes,roomBeforeFridgeHours:state.roomBeforeFridgeHours,fridgeDurationHours:state.fridgeDurationHours,actionLabel:{done:"Wyrobione",bench:"Masa na blacie",ball:"Skulkowane",fridge:"Do lodówki",takeout:"Wyjęte z lodówki"}[action]||"Etap"};
