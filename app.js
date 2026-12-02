@@ -528,7 +528,7 @@ function init(){
   $("undo-stage-action").addEventListener("click",()=>{
     const record=state.stageUndo;if(!record)return;
     const {actionLabel,...previous}=record;Object.assign(state,previous);state.stageUndo=null;
-    $("mixAt").value=state.mixAt||"";$("bulkRestMinutes").value=formatLocalizedNumber(state.bulkRestMinutes);$("roomBeforeFridgeHours").value=formatLocalizedNumber(state.roomBeforeFridgeHours);$("fridgeDurationHours").value=formatLocalizedNumber(state.fridgeDurationHours);
+    setInputs();$("bulkRestMinutes").value=formatLocalizedNumber(state.bulkRestMinutes);$("roomBeforeFridgeHours").value=formatLocalizedNumber(state.roomBeforeFridgeHours);$("fridgeDurationHours").value=formatLocalizedNumber(state.fridgeDurationHours);
     activePreset=null;renderPresets();calculate();$("actual-stage-feedback").textContent=`Cofnięto zapis „${actionLabel}”. Przywróciłem poprzednie godziny i plan.`;
   });
   document.querySelectorAll("[data-clear-time]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.clearTime;state[id]="";$(id).value="";activePreset=null;renderPresets();calculate()}));
