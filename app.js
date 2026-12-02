@@ -298,8 +298,11 @@ function renderMolinoMixing(){
   steps.hidden=!enabled||!state.molinoLateMixing;
   if(!enabled||!state.molinoLateMixing){steps.innerHTML="";return}
   const data=calculateData(),initialWater=data.water*.9,finalWater=data.water-initialWater;
+  const flourBreakdown=state.blendFlour
+    ? `${getFlour(state.flour).name}: ${grams(data.primaryFlour)} g + ${getFlour(state.blendFlour).name}: ${grams(data.blendFlour)} g`
+    : `${getFlour(state.flour).name}: ${grams(data.primaryFlour)} g`;
   const rows=[
-    ["01","WSTĘPNE MIESZANIE",`Połącz całą mąkę (${grams(data.baseFlour)} g) z ${grams(initialWater)} g wody. Mieszaj tylko do połączenia i zniknięcia suchej mąki.`],
+    ["01","WSTĘPNE MIESZANIE",`Połącz łącznie ${grams(data.baseFlour)} g mąki (${flourBreakdown}) z ${grams(initialWater)} g wody. Mieszaj tylko do połączenia i zniknięcia suchej mąki.`],
     ["02","AUTOLIZA · 30 MIN",`Przykryj masę i zostaw na 30 minut. Bez Lievito Madre i bez soli — gluten odpoczywa i rozwija się.`],
     ["03","DODANIE ZACZYNU, SOLI I WODY",`Dodaj ${grams(data.leaven)} g Molino Grassi Lievito Madre, ${grams(data.salt)} g soli oraz stopniowo ${grams(finalWater)} g odłożonej wody. Dolewaj kolejne porcje po wchłonięciu poprzednich.`],
     ["04","KOŃCOWE WYRABIANIE",`Mieszaj do pełnego wchłonięcia wody i uzyskania gładkiego, elastycznego ciasta. Dalej prowadź fermentację według osi czasu.`]
