@@ -304,3 +304,12 @@ html.atlas-view .flour-intro{margin-bottom:20px}
 
 /* Larger, reliable touch targets for fermentation inputs on iPhone */
 .stage-fields .field-card,.temperature-fields .field-card,.dough-temp-fields .field-card{cursor:text;position:relative;min-height:58px}.stage-fields .input-with-unit input,.temperature-fields .input-with-unit input,.dough-temp-fields .input-with-unit input{position:relative;z-index:1;min-height:38px;touch-action:manipulation;pointer-events:auto;-webkit-user-select:text;user-select:text;cursor:text}.stage-fields .input-with-unit input:focus,.temperature-fields .input-with-unit input:focus,.dough-temp-fields .input-with-unit input:focus{outline:1px solid #a9b88d;outline-offset:3px;border-radius:4px}
+
+
+/* Editable fermentation timestamps and separate bench temperature. */
+.stage-time-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0 12px}
+.stage-time-fields .field-card{display:grid;gap:7px;min-width:0;padding:10px;border:1px solid #343a31;border-radius:8px;background:#1d211c;color:#b8b9ac;font-size:9px;line-height:1.35}
+.stage-time-fields .field-card input{width:100%;min-width:0;min-height:38px;padding:7px;border:1px solid #41483a;border-radius:6px;background:#171a16;color:#e5e3d8;color-scheme:dark;font:500 13px var(--font-sans);touch-action:manipulation}
+.stage-time-fields .field-card input:focus{outline:2px solid #a9b88d;outline-offset:1px}
+.temperature-fields .field-card{min-width:0}
+@media(max-width:760px){.stage-time-fields{grid-template-columns:1fr 1fr}.stage-time-fields .field-card{font-size:9px;padding:8px}.stage-time-fields .field-card input{font-size:13px;min-height:40px}}
