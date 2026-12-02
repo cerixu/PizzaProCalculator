@@ -34,7 +34,7 @@ const presets = [
   {id:"siciliana",name:"Siciliana",subtitle:"złota i sycąca",icon:"▤",values:{ballCount:1,ballWeight:750,hydration:68,salt:2.5,oil:3,sugar:1,flour:"midi-h12",blendFlour:"",blendPct:0,leaven:"fresh",leavenPct:.07,coldHours:0,roomHours:12,coldTemp:4,roomTemp:21},hint:"Mąka Midi H12 W290 jest dobrana do 12–14 godzin fermentacji podanych przez młyn. Oliwa w cieście i na blasze wspiera złoty, miękki spód."}
 ];
 
-const defaults={ballCount:4,ballWeight:250,hydration:62,salt:2.8,oil:0,sugar:0,flour:"caputo",blendFlour:"",blendPct:0,leaven:"fresh",leavenPct:.07,mixAt:"",bulkStartedAt:"",bulkRestMinutes:120,roomBeforeFridgeHours:0,fridgeDurationHours:0,warmupHours:1.5,ballAt:"",fridgeAt:null,actualFridgeAt:"",stageUndo:null,coldTemp:4,roomTemp:21};
+const defaults={ballCount:4,ballWeight:250,hydration:62,salt:2.8,oil:0,sugar:0,flour:"caputo",blendFlour:"",blendPct:0,leaven:"fresh",leavenPct:.07,molinoLateMixing:true,mixAt:"",bulkStartedAt:"",bulkRestMinutes:120,roomBeforeFridgeHours:0,fridgeDurationHours:0,warmupHours:1.5,ballAt:"",fridgeAt:null,actualFridgeAt:"",stageUndo:null,coldTemp:4,roomTemp:21};
 const leavenChoices=[
   {id:"fresh",title:"Świeże",detail:"Rozpuść w wodzie"},
   {id:"dry",title:"Suszone",detail:"Instant · dawka ok. 1/3"},
@@ -291,7 +291,22 @@ function renderFermentationDetail(id=selectedFermentationDetail){
   $("fermentation-detail").hidden=false;
   document.querySelectorAll("[data-detail]").forEach(element=>{const selected=element.dataset.detail===id;element.classList.toggle("is-selected",selected);element.setAttribute("aria-pressed",String(selected))});
 }
+function renderMolinoMixing(){
+  const option=$("molino-process-option"),steps=$("molino-mixing-steps"),enabled=state.leaven==="molino";
+  option.hidden=!enabled;
+  steps.hidden=!enabled||!state.molinoLateMixing;
+  if(!enabled||!state.molinoLateMixing){steps.innerHTML="";return}
+  const data=calculateData(),initialWater=data.water*.9,finalWater=data.water-initialWater;
+  const rows=[
+    ["01","WSTĘPNE MIESZANIE",`Połącz całą mąkę (${grams(data.baseFlour)} g) z ${grams(initialWater)} g wody. Mieszaj tylko do połączenia i zniknięcia suchej mąki.`],
+    ["02","AUTOLIZA · 30 MIN",`Przykryj masę i zostaw na 30 minut. Bez Lievito Madre i bez soli — gluten odpoczywa i rozwija się.`],
+    ["03","DODANIE ZACZYNU, SOLI I WODY",`Dodaj ${grams(data.leaven)} g Molino Grassi Lievito Madre, ${grams(data.salt)} g soli oraz stopniowo ${grams(finalWater)} g odłożonej wody. Dolewaj kolejne porcje po wchłonięciu poprzednich.`],
+    ["04","KOŃCOWE WYRABIANIE",`Mieszaj do pełnego wchłonięcia wody i uzyskania gładkiego, elastycznego ciasta. Dalej prowadź fermentację według osi czasu.`]
+  ];
+  steps.innerHTML=rows.map(([n,title,copy])=>`<article class="molino-mixing-step"><span>${n}</span><div><b>${title}</b><p>${copy}</p></div></article>`).join("");
+}
 function updateChart(){
+  renderMolinoMixing();
   const plan=calculateFermentationPlan();
   if(!plan.valid){
     $("peak-window").textContent="—";$("schedule-summary").textContent=plan.error;
@@ -377,6 +392,15 @@ function renderFlourCards(){
 function renderMethod(){
   const items=methodTemplates.map((step,i)=>({title:step.title,text:step.text})),plan=calculateFermentationPlan();
   const leaven=state.leaven,dough=calculateData(),heldWater=state.hydration>=70?dough.water*.1:0;
+  if(leaven==="molino"&&state.molinoLateMixing){
+    const firstWater=dough.water*.9,finalWater=dough.water-firstWater;
+    items.splice(0,4,
+      {title:"Mąka + 90% wody",text:`Połącz całą mąkę (${grams(dough.baseFlour)} g) z ${grams(firstWater)} g wody. Mieszaj tylko do połączenia składników.`},
+      {title:"Autoliza · 30 minut",text:"Przykryj masę i odstaw na 30 minut. Na tym etapie nie dodawaj jeszcze Lievito Madre ani soli."},
+      {title:"Lievito Madre + sól + reszta wody",text:`Dodaj ${grams(dough.leaven)} g Molino Grassi Lievito Madre i ${grams(dough.salt)} g soli. Stopniowo dolej pozostałe ${grams(finalWater)} g wody, porcjami po wchłonięciu poprzedniej.`},
+      {title:"Wyrabianie do końca",text:"Kontynuuj mieszanie, aż cała woda zostanie wchłonięta, a ciasto będzie gładkie, sprężyste i jednolite."}
+    );
+  }
   if(state.hydration>=70)items[0].text=`Odważ ${grams(dough.water)} g wody i odłóż ok. ${grams(heldWater)} g. Przy hydracji ${fmt(state.hydration)}% dodaj tę część dopiero po wstępnym wyrobieniu — tylko jeśli ciasto dobrze ją wchłania.`;
   if(leaven==="starter")items[0].text=`Użyj aktywnego zakwasu 100% hydracji, najlepiej w szczycie wzrostu. <strong>Odejmij wodę i mąkę z zakwasu</strong> od reszty — receptura robi to za Ciebie.`;
   if(leaven==="molino")items[0].text=`Lievito Madre Molino Grassi odmierz w dawce z receptury i wymieszaj z mąką lub wodą. <strong>To suszony produkt z zakwasem i drożdżami</strong>; postępuj zgodnie z opakowaniem.`;
@@ -488,6 +512,7 @@ function init(){
   $("copy-button").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(getRecipeText());toast("Lista składników skopiowana.")}catch{toast("Kopiowanie niedostępne — zaznacz i skopiuj recepturę ręcznie.")}});
   $("print-button").addEventListener("click",()=>window.print());
   $("refresh-app").addEventListener("click",refreshApp);
+  $("molino-late-mixing").addEventListener("change",event=>{state.molinoLateMixing=event.target.checked;calculate()});
   const activateFermentationDetail=event=>{
     const trigger=event.target.closest?.("[data-detail]");
     if(!trigger)return;
