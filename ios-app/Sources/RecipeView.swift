@@ -257,11 +257,11 @@ struct RecipeView: View {
             if blend > 0, let second = Flour.all.first(where: { $0.id == r.blendFlourID }) {
                 IngredientRow(name: second.name, grams: secondFlour)
             }
-            IngredientRow(name: "Woda", grams: r.waterWeight, note: "\(r.hydration, specifier: "%.1f")% hydracji")
+            IngredientRow(name: "Woda", grams: r.waterWeight, note: "\(r.hydration.formatted(.number.precision(.fractionLength(1))))% hydracji")
             IngredientRow(name: "Sól", grams: r.saltWeight)
             if r.oil > 0 { IngredientRow(name: "Oliwa", grams: r.oilWeight) }
             if r.sugar > 0 { IngredientRow(name: "Cukier", grams: r.sugarWeight) }
-            IngredientRow(name: r.leaven.title, grams: r.yeastWeight, precision: r.yeastWeight < 10 ? 1 : 0, note: "\(r.leavenPercent, specifier: "%.2f")%")
+            IngredientRow(name: r.leaven.title, grams: r.yeastWeight, precision: r.yeastWeight < 10 ? 1 : 0, note: "\(r.leavenPercent.formatted(.number.precision(.fractionLength(2))))%")
         }
         .labCard()
     }
