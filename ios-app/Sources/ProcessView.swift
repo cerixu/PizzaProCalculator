@@ -1,0 +1,531 @@
+import SwiftUI
+import Charts
+import Combine
+
+struct ProcessView: View {
+    @EnvironmentObject private var store: DoughStore
+    @State private var showingEvent = false
+    @State private var eventStage: DoughStage = .mix
+    @State private var selectedHour: Double?
+    @State private var showingNewBatchAlert = false
+    @State private var advancedPlanOpen = false
+    @State private var refreshDate = Date.now
+
+    var body: some View {
+        ScreenShell(
+            section: "Il tempo · 02",
+            title: "Fermentacja,\nkrok po kroku.",
+            subtitle: "Zapisuj prawdziwe etapy i temperatury. Godziny z planu są tylko prognozą.",
+            art: false
+        ) {
+            VStack(alignment: .leading, spacing: 14) {
+                batchSummary
+                recommendationCard
+                actionButtons
+                fermentationChart
+                timeline
+                planEditor
+                modelFootnote
+            }
+        }
+        .sheet(isPresented: $showingEvent) {
+            EventEntrySheet(initialStage: eventStage)
+                .environmentObject(store)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
+        .confirmationDialog("Zacząć nową partię?", isPresented: $showingNewBatchAlert, titleVisibility: .visible) {
+            Button("Zarchiwizuj i zacznij", role: .destructive) {
+                store.archiveAndStartNewBatch()
+                openEvent(.mix)
+            }
+            Button("Anuluj", role: .cancel) {}
+        } message: {
+            Text("Bieżące receptury i pomiary zostaną zachowane w historii na tym iPhonie.")
+        }
+        .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { _ in
+            refreshDate = .now
+        }
+    }
+
+    private var batchSummary: some View {
+        HStack(spacing: 0) {
+            SummaryMetric(title: "NASTAW", value: "\(store.recipe.count) × \(Int(store.recipe.ballWeight)) g")
+            SummaryMetric(title: "WYROBIONO", value: store.mixEvent.map { $0.date.formatted(date: .omitted, time: .shortened) } ?? "czeka")
+            SummaryMetric(title: "POSTĘP", value: store.batchStarted ? "\(Int(store.fermentationPercent))%" : "—")
+        }
+        .padding(.vertical, 11)
+        .padding(.horizontal, 12)
+        .background(Palette.surface.opacity(0.82), in: RoundedRectangle(cornerRadius: 13))
+        .overlay(RoundedRectangle(cornerRadius: 13).stroke(Palette.line.opacity(0.55), lineWidth: 0.7))
+    }
+
+    private var recommendationCard: some View {
+        let advice = store.recommendation
+        return VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 7) {
+                Circle().fill(color(for: advice.status)).frame(width: 7, height: 7)
+                Text(label(for: advice.status))
+                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .tracking(1.15)
+                    .foregroundStyle(color(for: advice.status))
+                Spacer()
+                Text(store.fermentationStatus)
+                    .font(.system(size: 8, weight: .medium, design: .rounded))
+                    .foregroundStyle(Palette.secondary)
+                    .multilineTextAlignment(.trailing)
+            }
+            Text(advice.title)
+                .font(.system(size: 22, weight: .regular, design: .serif))
+                .foregroundStyle(Palette.text)
+            Text(advice.message)
+                .font(.system(size: 12, weight: .regular, design: .rounded))
+                .foregroundStyle(Palette.secondary)
+                .lineSpacing(3)
+            HStack(alignment: .top, spacing: 7) {
+                Image(systemName: "pencil.tip.crop.circle").foregroundStyle(Palette.gold)
+                Text(advice.detail)
+                    .font(.system(size: 10, weight: .medium, design: .rounded))
+                    .foregroundStyle(Palette.dough.opacity(0.9))
+                    .lineSpacing(2)
+            }
+            .padding(.top, 3)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(color(for: advice.status).opacity(0.11), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(alignment: .leading) {
+            RoundedRectangle(cornerRadius: 2).fill(color(for: advice.status)).frame(width: 3).padding(.vertical, 14)
+        }
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(color(for: advice.status).opacity(0.4), lineWidth: 0.8))
+    }
+
+    private var actionButtons: some View {
+        HStack(spacing: 9) {
+            Button {
+                if store.recommendation.nextStage == .mix, store.latestCoreEvent?.stage == .bake {
+                    showingNewBatchAlert = true
+                } else {
+                    openEvent(store.recommendation.nextStage)
+                }
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "checkmark.circle")
+                        .font(.system(size: 17, weight: .medium))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(primaryActionTitle)
+                            .font(.system(size: 13, weight: .bold, design: .rounded))
+                        Text("zapisz godzinę i temperaturę")
+                            .font(.system(size: 8, weight: .medium, design: .rounded))
+                            .opacity(0.8)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(Palette.background)
+                .padding(.horizontal, 13)
+                .frame(minHeight: 55)
+                .background(Palette.tomatoPale, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                openEvent(.measurement)
+            } label: {
+                VStack(spacing: 4) {
+                    Image(systemName: "thermometer.medium")
+                        .font(.system(size: 16, weight: .medium))
+                    Text("Pomiar").font(.system(size: 9, weight: .bold, design: .rounded))
+                }
+                .foregroundStyle(Palette.dough)
+                .frame(width: 69, height: 55)
+                .background(Palette.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line, lineWidth: 0.8))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var primaryActionTitle: String {
+        let stage = store.recommendation.nextStage
+        if stage == .measurement { return "Sprawdź i zapisz" }
+        if stage == .mix, store.latestCoreEvent?.stage == .bake { return "Nowe ciasto" }
+        return "Zrobione teraz · \(stage.short)"
+    }
+
+    private var fermentationChart: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("LA CURVA · TEMPERATURA + ZACZYN").sectionEyebrow()
+                    Text("Tempo fermentacji")
+                        .font(.system(size: 19, weight: .regular, design: .serif))
+                        .foregroundStyle(Palette.text)
+                }
+                Spacer()
+                Image(systemName: "chart.xyaxis.line")
+                    .foregroundStyle(Palette.gold)
+                    .font(.system(size: 16))
+            }
+
+            Chart {
+                if store.batchStarted {
+                    RectangleMark(
+                        xStart: .value("Szczyt", store.forecastPeakHour),
+                        xEnd: .value("Ryzyko", max(store.forecastPeakHour + 0.2, store.forecastRiskHour)),
+                        yStart: .value("Dół", 0),
+                        yEnd: .value("Wierzch", 22)
+                    )
+                    .foregroundStyle(Palette.tomato.opacity(0.10))
+                }
+                ForEach(store.forecastPoints) { point in
+                    AreaMark(
+                        x: .value("Godziny od wyrobienia", point.hour),
+                        yStart: .value("Początek", 0),
+                        yEnd: .value("Postęp fermentacji", min(22, point.index))
+                    )
+                    .foregroundStyle(LinearGradient(
+                        colors: [Palette.basil.opacity(0.23), Palette.gold.opacity(0.10), Palette.tomato.opacity(0.08)],
+                        startPoint: .top, endPoint: .bottom
+                    ))
+                    .interpolationMethod(.catmullRom)
+
+                    LineMark(
+                        x: .value("Godziny od wyrobienia", point.hour),
+                        y: .value("Postęp fermentacji", min(22, point.index)),
+                        series: .value("Rodzaj", point.projected ? "Prognoza" : "Rzeczywiste")
+                    )
+                    .lineStyle(StrokeStyle(lineWidth: point.projected ? 2 : 2.8, lineCap: .round, dash: point.projected ? [5, 4] : []))
+                    .foregroundStyle(point.projected ? Palette.gold : Palette.basil)
+                    .interpolationMethod(.catmullRom)
+                }
+                RuleMark(y: .value("Szczyt modelu", store.peakLoad))
+                    .lineStyle(StrokeStyle(lineWidth: 0.8, dash: [3, 4]))
+                    .foregroundStyle(Palette.dough.opacity(0.52))
+                    .annotation(position: .top, alignment: .trailing) {
+                        Text("modelowany szczyt")
+                            .font(.system(size: 7, weight: .medium, design: .rounded))
+                            .foregroundStyle(Palette.dough.opacity(0.78))
+                    }
+                if store.batchStarted {
+                    RuleMark(x: .value("Teraz", store.elapsedHours))
+                        .lineStyle(StrokeStyle(lineWidth: 1.2, dash: [3, 3]))
+                        .foregroundStyle(Palette.tomatoPale.opacity(0.9))
+                }
+                if let selectedHour {
+                    RuleMark(x: .value("Wybrany czas", selectedHour))
+                        .lineStyle(StrokeStyle(lineWidth: 1.3))
+                        .foregroundStyle(Palette.text)
+                }
+            }
+            .chartXScale(domain: 0...max(12, store.forecastPoints.last?.hour ?? 24))
+            .chartYScale(domain: 0...22)
+            .chartXAxis {
+                AxisMarks(values: .automatic(desiredCount: 5)) { value in
+                    AxisGridLine().foregroundStyle(Palette.line.opacity(0.55))
+                    AxisValueLabel {
+                        if let hours = value.as(Double.self) {
+                            Text("\(Int(hours)) h").foregroundStyle(Palette.muted)
+                        }
+                    }
+                }
+            }
+            .chartYAxis(.hidden)
+            .chartXSelection(value: $selectedHour)
+            .frame(height: 175)
+
+            HStack(spacing: 12) {
+                LegendDot(color: Palette.basil, title: "zapisane warunki")
+                LegendDot(color: Palette.gold, title: "prognoza")
+                LegendDot(color: Palette.tomato, title: "po szczycie")
+            }
+            .font(.system(size: 8, design: .rounded))
+
+            Text("Aktualizacja wskazówek · \(refreshDate.formatted(date: .omitted, time: .shortened))")
+                .font(.system(size: 8, design: .rounded))
+                .foregroundStyle(Palette.muted)
+
+            if let selectedHour {
+                let load = selectedHour <= store.elapsedHours ? store.currentLoadAt(hour: selectedHour) : store.projectedLoadAt(hour: selectedHour)
+                Text("Po \(Int(selectedHour)) h · \(Int(load / store.peakLoad * 100))% modelowanego szczytu · \(statusFor(load))")
+                    .font(.system(size: 10, weight: .medium, design: .rounded))
+                    .foregroundStyle(Palette.dough)
+                    .padding(.top, 1)
+                    .transition(.opacity)
+            } else {
+                Text(store.batchStarted ? "Dotknij wykresu, aby sprawdzić tempo w wybranej godzinie." : "Po zapisaniu wyrobienia wykres zacznie pokazywać czas i prognozę.")
+                    .font(.system(size: 9, design: .rounded))
+                    .foregroundStyle(Palette.secondary)
+                    .padding(.top, 1)
+            }
+        }
+        .labCard(padding: 15)
+        .animation(.easeOut(duration: 0.18), value: selectedHour)
+    }
+
+    private var timeline: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("DIARIO · DZIENNIK").sectionEyebrow()
+                    Text("Rzeczywiste etapy").font(.system(size: 18, weight: .regular, design: .serif)).foregroundStyle(Palette.text)
+                }
+                Spacer()
+                if !store.events.isEmpty {
+                    Button("Cofnij") { store.undoLastEvent() }
+                        .font(.system(size: 10, weight: .semibold, design: .rounded))
+                        .foregroundStyle(Palette.gold)
+                }
+            }
+            if store.sortedEvents.isEmpty {
+                Text("Jeszcze nic nie zapisano. Kliknij „Zrobione teraz” po wykonaniu pierwszego etapu.")
+                    .font(.system(size: 11, design: .rounded))
+                    .foregroundStyle(Palette.secondary)
+                    .padding(.vertical, 9)
+            } else {
+                ForEach(store.sortedEvents.prefix(16)) { event in
+                    EventRow(event: event)
+                }
+            }
+        }
+        .labCard()
+    }
+
+    private var planEditor: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            DisclosureGroup(isExpanded: $advancedPlanOpen) {
+                VStack(alignment: .leading, spacing: 13) {
+                    Text("To orientacyjne czasy, które model wykorzystuje do prognozy. Zapisane faktyczne godziny zawsze mają pierwszeństwo.")
+                        .font(.system(size: 10, design: .rounded))
+                        .foregroundStyle(Palette.secondary)
+                    HStack(spacing: 10) {
+                        NumericField(title: "ODPOCZYNEK MASY", value: $store.plan.bulkMinutes, unit: "min", range: 0...600, step: 10, precision: 0)
+                        NumericField(title: "KULKI NA BLACIE", value: $store.plan.ballRoomHours, unit: "h", range: 0...36, step: 0.5)
+                    }
+                    HStack(spacing: 10) {
+                        NumericField(title: "CHŁODZENIE", value: $store.plan.fridgeHours, unit: "h", range: 0...168, step: 1, precision: 0)
+                        NumericField(title: "BLAT PRZED PIECEM", value: $store.plan.finalHours, unit: "h", range: 0...12, step: 0.5)
+                    }
+                    HStack(spacing: 10) {
+                        NumericField(title: "TEMP. KUCHNI", value: $store.plan.roomTemp, unit: "°C", range: 10...35, step: 0.5)
+                        NumericField(title: "TEMP. LODÓWKI", value: $store.plan.fridgeTemp, unit: "°C", range: -2...12, step: 0.5)
+                    }
+                }
+                .padding(.top, 11)
+            } label: {
+                HStack {
+                    Image(systemName: "slider.horizontal.3").foregroundStyle(Palette.gold)
+                    Text("Plan i temperatury").font(.system(size: 13, weight: .semibold, design: .rounded)).foregroundStyle(Palette.text)
+                    Spacer()
+                    Text("EDYTUJ").font(.system(size: 8, weight: .bold, design: .rounded)).tracking(1).foregroundStyle(Palette.secondary)
+                }
+            }
+            .tint(Palette.gold)
+        }
+        .labCard()
+        .onChange(of: store.plan) { _, _ in store.save() }
+    }
+
+    private var modelFootnote: some View {
+        HStack(alignment: .top, spacing: 7) {
+            Image(systemName: "info.circle").foregroundStyle(Palette.gold)
+            Text("Model integruje temperaturę, czas, typ i dawkę zaczynu, hydrację, sól oraz cukier. Moc mąki i hydracja korygują szacowane okno odporności. To prognoza, nie pomiar wzrostu: oceniaj objętość, pęcherzyki, zapach i napięcie ciasta.")
+                .font(.system(size: 9, design: .rounded))
+                .foregroundStyle(Palette.muted)
+                .lineSpacing(2)
+        }
+        .padding(.horizontal, 2)
+        .padding(.bottom, 8)
+    }
+
+    private func openEvent(_ stage: DoughStage) {
+        eventStage = stage
+        showingEvent = true
+    }
+
+    private func color(for status: ProcessAdvice.Status) -> Color {
+        switch status {
+        case .waiting: Palette.chalkBlue
+        case .ready: Palette.basil
+        case .caution: Palette.gold
+        case .risk: Palette.tomatoPale
+        }
+    }
+    private func label(for status: ProcessAdvice.Status) -> String {
+        switch status {
+        case .waiting: "OBSERWUJ"
+        case .ready: "NASTĘPNY RUCH"
+        case .caution: "SPRAWDŹ"
+        case .risk: "RYZYKO"
+        }
+    }
+    private func statusFor(_ load: Double) -> String {
+        if load > store.riskLoad { return "po szczycie" }
+        if load > store.peakLoad * 0.78 { return "okno użycia" }
+        return "fermentacja trwa"
+    }
+}
+
+struct SummaryMetric: View {
+    var title: String
+    var value: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.system(size: 7, weight: .bold, design: .rounded)).tracking(0.9).foregroundStyle(Palette.muted)
+            Text(value).font(.system(size: 12, weight: .medium, design: .serif)).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, 9)
+        .overlay(alignment: .leading) {
+            if title != "NASTAW" { Rectangle().fill(Palette.line).frame(width: 0.6).padding(.vertical, 1) }
+        }
+    }
+}
+
+struct LegendDot: View {
+    var color: Color
+    var title: String
+    var body: some View {
+        HStack(spacing: 5) {
+            Circle().fill(color).frame(width: 5, height: 5)
+            Text(title).foregroundStyle(Palette.secondary)
+        }
+    }
+}
+
+struct EventRow: View {
+    var event: DoughEvent
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Text(event.date.formatted(date: .omitted, time: .shortened))
+                .font(.system(size: 12, weight: .medium, design: .serif))
+                .foregroundStyle(Palette.gold)
+                .frame(width: 43, alignment: .leading)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(event.stage.short)
+                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .foregroundStyle(Palette.text)
+                HStack(spacing: 6) {
+                    if let temp = event.doughTemp { Text("ciasto \(temp, specifier: "%.1f")°C") }
+                    if let temp = event.environmentTemp { Text("miejsce \(temp, specifier: "%.1f")°C") }
+                    if event.appearance != .unknown { Text(event.appearance.title.lowercased()) }
+                    if !event.note.isEmpty { Text(event.note) }
+                }
+                .font(.system(size: 9, design: .rounded))
+                .foregroundStyle(Palette.secondary)
+                .lineLimit(3)
+            }
+            Spacer(minLength: 2)
+        }
+        .padding(.vertical, 9)
+        .overlay(alignment: .bottom) { Rectangle().fill(Palette.line.opacity(0.45)).frame(height: 0.6) }
+    }
+}
+
+struct EventEntrySheet: View {
+    @EnvironmentObject private var store: DoughStore
+    @Environment(\.dismiss) private var dismiss
+    var initialStage: DoughStage
+    @State private var stage: DoughStage
+    @State private var doughTemp = ""
+    @State private var environmentTemp = ""
+    @State private var appearance: DoughAppearance = .unknown
+    @State private var note = ""
+    @State private var customTime = false
+    @State private var eventDate = Date.now
+
+    init(initialStage: DoughStage) {
+        self.initialStage = initialStage
+        _stage = State(initialValue: initialStage)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("Etap", selection: $stage) {
+                        ForEach(DoughStage.allCases.filter { $0 != .measurement }) { item in
+                            Text(item.title).tag(item)
+                        }
+                        Text(DoughStage.measurement.title).tag(DoughStage.measurement)
+                    }
+                    .tint(Palette.tomatoPale)
+                    if customTime {
+                        DatePicker("Godzina zdarzenia", selection: $eventDate, in: ...Date.now, displayedComponents: [.date, .hourAndMinute])
+                            .environment(\.locale, Locale(identifier: "pl_PL"))
+                    } else {
+                        HStack {
+                            Label("Zapiszę aktualną godzinę", systemImage: "clock")
+                            Spacer()
+                            Text(Date.now.formatted(date: .omitted, time: .shortened))
+                                .foregroundStyle(Palette.gold)
+                        }
+                    }
+                    Toggle("Zmień godzinę", isOn: $customTime)
+                        .tint(Palette.tomato)
+                } header: {
+                    Text("Co właśnie się stało?")
+                } footer: {
+                    Text("Jeśli etap się opóźni, wpisz prawdziwą godzinę. Nie przesuwaj wstecz wcześniejszych zapisów.")
+                }
+
+                Section {
+                    TextField("np. 23,5", text: $doughTemp)
+                        .keyboardType(.decimalPad)
+                    TextField(stage == .fridge ? "Temperatura lodówki · °C" : "Temperatura kuchni / miejsca · °C", text: $environmentTemp)
+                        .keyboardType(.decimalPad)
+                } header: {
+                    Text("Temperatury · opcjonalne, ale pomocne")
+                } footer: {
+                    Text("Przy powtarzanych pomiarach model lepiej uwzględnia zmianę temperatury ciasta, kuchni i lodówki.")
+                }
+
+                Section("Co widzisz?") {
+                    Picker("Wygląd ciasta", selection: $appearance) {
+                        ForEach(DoughAppearance.allCases) { item in
+                            Text(item.title).tag(item)
+                        }
+                    }
+                    .tint(Palette.gold)
+                    TextField("Notatka (opcjonalnie)", text: $note, axis: .vertical)
+                        .lineLimit(2...4)
+                }
+
+                if stage == .mix {
+                    Section {
+                        Text("To będzie punkt startowy wykresu. Temperatura po wyrabianiu pomaga oszacować, jak szybko ciasto ruszy.")
+                            .font(.footnote)
+                            .foregroundStyle(Palette.secondary)
+                    } header: {
+                        Text("Początek procesu")
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(Palette.background)
+            .navigationTitle(stage == .measurement ? "Pomiar" : stage.short)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Wróć") { dismiss() }.foregroundStyle(Palette.secondary)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Zapisz") { save() }.fontWeight(.semibold).foregroundStyle(Palette.tomatoPale)
+                }
+            }
+            .tint(Palette.tomatoPale)
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private func parse(_ value: String) -> Double? {
+        let normalized = value.replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: " ", with: "")
+        return Double(normalized)
+    }
+
+    private func save() {
+        let dough = parse(doughTemp)
+        let environment = parse(environmentTemp)
+        store.addEvent(stage: stage, date: customTime ? eventDate : .now, doughTemp: dough, environmentTemp: environment, appearance: appearance, note: note)
+        dismiss()
+    }
+}

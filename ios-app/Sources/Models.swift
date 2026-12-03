@@ -1,0 +1,618 @@
+import Foundation
+import SwiftUI
+
+enum LeavenKind: String, CaseIterable, Identifiable, Codable {
+    case fresh, instant, starter, molino
+
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .fresh: "Drożdże świeże"
+        case .instant: "Drożdże instant"
+        case .starter: "Zakwas aktywny · 100% hydracji"
+        case .molino: "Molino Grassi · Lievito Madre"
+        }
+    }
+    var referenceDose: Double {
+        switch self {
+        case .fresh: 0.10
+        case .instant: 0.033
+        case .starter: 15
+        case .molino: 0.65
+        }
+    }
+    var rateAdjustment: Double {
+        switch self {
+        case .fresh: 1.0
+        case .instant: 1.0
+        case .starter: 0.74
+        case .molino: 1.0
+        }
+    }
+    var helper: String {
+        switch self {
+        case .fresh: "Rozpuść w części wody. Drobne dawki waż z dokładnością do 0,1 g."
+        case .instant: "Dodaj bezpośrednio do mąki. Typowa dawka jest niższa niż świeżych drożdży."
+        case .starter: "Zakwas 100% hydracji wnosi własną mąkę i wodę. Wybierz aktywny, dojrzały zakwas."
+        case .molino: "Suszony produkt drożdżowo-zakwasowy. Wpisz własną dawkę; 0,65% to punkt startowy z Twojej praktyki."
+        }
+    }
+}
+
+enum PizzaStyle: String, CaseIterable, Identifiable, Codable {
+    case napoletana, sfincione, romana, teglia, pala, siciliana
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .napoletana: "Napoletana"
+        case .sfincione: "Sfincione"
+        case .romana: "Romana"
+        case .teglia: "Teglia"
+        case .pala: "Alla pala"
+        case .siciliana: "Scacciata"
+        }
+    }
+    var subtitle: String {
+        switch self {
+        case .napoletana: "miękki brzeg"
+        case .sfincione: "Palermo · blacha"
+        case .romana: "cienka i chrupiąca"
+        case .teglia: "puszysta, na blachę"
+        case .pala: "lekka i podłużna"
+        case .siciliana: "Sycylia · nadziewana"
+        }
+    }
+    var hydration: Double {
+        switch self {
+        case .napoletana: 62
+        case .sfincione: 70
+        case .romana: 58
+        case .teglia, .pala: 75
+        case .siciliana: 66
+        }
+    }
+    var salt: Double { self == .sfincione ? 2.6 : 2.8 }
+    var oil: Double {
+        switch self {
+        case .napoletana: 0
+        case .sfincione, .teglia: 3
+        case .romana, .siciliana: 2
+        case .pala: 1
+        }
+    }
+    var icon: String {
+        switch self {
+        case .napoletana: "circle.dotted"
+        case .sfincione: "rectangle.portrait"
+        case .romana: "circle"
+        case .teglia: "rectangle"
+        case .pala: "oval"
+        case .siciliana: "square.on.square"
+        }
+    }
+}
+
+struct Flour: Identifiable, Codable, Hashable {
+    var id: String
+    var name: String
+    var mill: String
+    var country: String
+    var type: String
+    var strength: ClosedRange<Int>?
+    var use: String
+    var color: String
+
+    static let all: [Flour] = [
+        .init(id:"caputo-pizzeria",name:"Pizzeria · Blue",mill:"Mulino Caputo",country:"Włochy",type:"00",strength:260...280,use:"Pizza neapolitańska · średnie prowadzenie",color:"clay"),
+        .init(id:"caputo-saccorosso",name:"Cuoco · Saccorosso",mill:"Mulino Caputo",country:"Włochy",type:"00",strength:300...320,use:"Dłuższe prowadzenie i chłodzenie",color:"tomato"),
+        .init(id:"caputo-nuvola",name:"Nuvola",mill:"Mulino Caputo",country:"Włochy",type:"0",strength:270...290,use:"Puszysty, lekki rant",color:"olive"),
+        .init(id:"caputo-nuvola-super",name:"Nuvola Super",mill:"Mulino Caputo",country:"Włochy",type:"0",strength:320...340,use:"Wysoka fermentacja · sprawdź kartę młyna",color:"gold"),
+        .init(id:"caputo-aria",name:"Aria",mill:"Mulino Caputo",country:"Włochy",type:"0",strength:300...320,use:"Pala, pinsa · mąka z zakwasem w składzie",color:"clay"),
+        .init(id:"caputo-manitoba",name:"Manitoba Oro",mill:"Mulino Caputo",country:"Włochy",type:"0",strength:360...380,use:"Bardzo mocna · częściej jako domieszka",color:"olive"),
+        .init(id:"molino-slow",name:"00 Slow · H24",mill:"Molino Grassi",country:"Włochy",type:"00",strength:nil,use:"Wolne prowadzenie według zaleceń młyna",color:"gold"),
+        .init(id:"molino-speedy",name:"00 Speedy · H10",mill:"Molino Grassi",country:"Włochy",type:"00",strength:nil,use:"Krótsze prowadzenie według młyna",color:"clay"),
+        .init(id:"molino-midi",name:"00 Midi · H12",mill:"Molino Grassi",country:"Włochy",type:"00",strength:nil,use:"Średnie prowadzenie według młyna",color:"olive"),
+        .init(id:"polselli-classica",name:"Classica",mill:"Polselli",country:"Włochy",type:"00",strength:260...280,use:"Pizza · średnie czasy",color:"tomato"),
+        .init(id:"pivetti-00",name:"Gran Riserva",mill:"Pivetti",country:"Włochy",type:"00",strength:280...300,use:"Dłuższe ciasto · sprawdź oznaczenie partii",color:"gold"),
+        .init(id:"semola",name:"Semola rimacinata",mill:"różne młyny",country:"Włochy",type:"pszenica durum",strength:nil,use:"Posypka lub niewielka domieszka · chłonie wodę inaczej",color:"clay"),
+        .init(id:"t65",name:"Farine T65",mill:"różne młyny",country:"Francja",type:"T65",strength:nil,use:"Typ popiołowy nie określa sam siły mąki",color:"olive"),
+        .init(id:"bread",name:"Bread flour",mill:"różne młyny",country:"USA / UK",type:"bread",strength:nil,use:"Mąka chlebowa · sprawdź białko i chłonność",color:"gold"),
+        .init(id:"harina000",name:"Harina 000",mill:"różne młyny",country:"Argentyna",type:"000",strength:nil,use:"Inny system klasyfikacji niż włoskie 00",color:"tomato"),
+        .init(id:"australia",name:"Bakers flour",mill:"różne młyny",country:"Australia",type:"strong",strength:nil,use:"Do pizzy i pieczywa · parametry zależą od marki",color:"clay"),
+        .init(id:"kyorikiko",name:"Kyōrikiko",mill:"różne młyny",country:"Japonia",type:"strong",strength:nil,use:"Mąka wysokobiałkowa · sprawdź specyfikację",color:"olive"),
+        .init(id:"polska650",name:"Typ 650 · chlebowa",mill:"różne młyny",country:"Polska",type:"650",strength:nil,use:"Użyj danych białka i obserwuj zachowanie konkretnej partii",color:"gold"),
+        .init(id:"wholewheat",name:"Pełnoziarnista",mill:"różne młyny",country:"różne kraje",type:"pełne ziarno",strength:nil,use:"Zacznij od 5–10% mieszanki · zwiększ wodę stopniowo",color:"tomato"),
+        .init(id:"spelt",name:"Farro · orkisz",mill:"różne młyny",country:"Włochy / Europa",type:"typ 0 / 1",strength:nil,use:"Delikatniejsza struktura · mieszaj z mąką pszenną",color:"clay")
+    ]
+}
+
+enum DoughStage: String, CaseIterable, Identifiable, Codable {
+    case mix, bulkEnd, ball, ballRest, fridge, takeout, bake, measurement
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .mix: "Wyrobienie zakończone"
+        case .bulkEnd: "Odpoczynek masy zakończony"
+        case .ball: "Kulkowanie"
+        case .ballRest: "Kulki zostawione na blacie"
+        case .fridge: "Włożenie kulek do lodówki"
+        case .takeout: "Wyjęcie kulek z lodówki"
+        case .bake: "Wypiek"
+        case .measurement: "Pomiar / obserwacja"
+        }
+    }
+    var short: String {
+        switch self {
+        case .mix: "Wyrobienie"
+        case .bulkEnd: "Koniec odpoczynku masy"
+        case .ball: "Kulkowanie"
+        case .ballRest: "Kulki na blacie"
+        case .fridge: "Do lodówki"
+        case .takeout: "Wyjęcie z lodówki"
+        case .bake: "Wypiek"
+        case .measurement: "Pomiar"
+        }
+    }
+}
+
+enum DoughAppearance: String, CaseIterable, Identifiable, Codable {
+    case unknown, elastic, growing, bubbly, soft, flat, tearing
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .unknown: "Nie wiem / pomiar"
+        case .elastic: "Sprężyste"
+        case .growing: "Wyraźnie rośnie"
+        case .bubbly: "Napowietrzone"
+        case .soft: "Miękkie, podatne"
+        case .flat: "Płaskie, rozlewa się"
+        case .tearing: "Rwie się"
+        }
+    }
+}
+
+struct DoughRecipe: Codable, Equatable {
+    var count: Int = 4
+    var ballWeight: Double = 250
+    var style: PizzaStyle = .napoletana
+    var flourID: String = "caputo-pizzeria"
+    var blendFlourID: String = ""
+    var blendPercent: Double = 0
+    var hydration: Double = 62
+    var salt: Double = 2.8
+    var oil: Double = 0
+    var sugar: Double = 0
+    var leaven: LeavenKind = .molino
+    var leavenPercent: Double = 0.65
+    var starterHydration: Double = 100
+
+    var totalWeight: Double { Double(max(1, count)) * max(80, ballWeight) }
+    var activeFlour: Flour { Flour.all.first(where: { $0.id == flourID }) ?? Flour.all[0] }
+    var leavenFactor: Double {
+        switch leaven {
+        case .fresh: leavenPercent / 0.10
+        case .instant: leavenPercent / 0.033
+        case .starter: leavenPercent / 15
+        case .molino: leavenPercent / 0.65
+        }
+    }
+    var yeastActivityFactor: Double {
+        pow(max(0.08, leavenFactor), 0.72) * leaven.rateAdjustment
+    }
+    var fermentationActivityFactor: Double {
+        yeastActivityFactor * saltActivity * hydrationActivity * sugarActivity
+    }
+    var totalFlour: Double {
+        let water = min(1.2, max(0, hydration / 100))
+        let saltShare = max(0, salt / 100)
+        let oilShare = max(0, oil / 100)
+        let sugarShare = max(0, sugar / 100)
+        return totalWeight / (1 + water + saltShare + oilShare + sugarShare + (leaven == .starter ? 0 : max(0, leavenPercent / 100)))
+    }
+    var starterMass: Double { leaven == .starter ? totalFlour * leavenPercent / 100 : 0 }
+    var flourWeight: Double {
+        let starterFlour = starterMass * 100 / (100 + max(0, starterHydration))
+        return max(0, totalFlour - starterFlour)
+    }
+    var waterWeight: Double {
+        let starterWater = starterMass - starterMass * 100 / (100 + max(0, starterHydration))
+        return max(0, totalFlour * hydration / 100 - starterWater)
+    }
+    var yeastWeight: Double { leaven == .starter ? starterMass : totalFlour * leavenPercent / 100 }
+    var saltWeight: Double { totalFlour * salt / 100 }
+    var oilWeight: Double { totalFlour * oil / 100 }
+    var sugarWeight: Double { totalFlour * sugar / 100 }
+    var strengthTolerance: Double {
+        let baseW = activeFlour.strength.map { Double($0.lowerBound + $0.upperBound) / 2 } ?? 280
+        let blendW = Flour.all.first(where: { $0.id == blendFlourID })?.strength.map { Double($0.lowerBound + $0.upperBound) / 2 } ?? baseW
+        let blend = blendFlourID.isEmpty ? 0 : min(1, max(0, blendPercent / 100))
+        let w = baseW * (1 - blend) + blendW * blend
+        return min(1.16, max(0.82, 1 + (w - 280) / 1000))
+    }
+    var hydrationTolerance: Double { min(1.12, max(0.86, 1 - (hydration - 62) * 0.006)) }
+    var saltActivity: Double { min(1.16, max(0.82, 1 - (salt - 2.8) * 0.08)) }
+    var hydrationActivity: Double { min(1.16, max(0.84, 1 + (hydration - 62) * 0.004)) }
+    var sugarActivity: Double { min(1.10, max(0.94, 1 + sugar * 0.012)) }
+    var overproofTolerance: Double { strengthTolerance * hydrationTolerance }
+}
+
+struct FermentationPlan: Codable, Equatable {
+    var bulkMinutes: Double = 30
+    var ballRoomHours: Double = 3
+    var fridgeHours: Double = 48
+    var finalHours: Double = 2
+    var roomTemp: Double = 21
+    var fridgeTemp: Double = 4
+    var mixTemp: Double = 23
+}
+
+struct DoughEvent: Identifiable, Codable, Equatable {
+    var id: UUID = UUID()
+    var stage: DoughStage
+    var date: Date = .now
+    var doughTemp: Double?
+    var environmentTemp: Double?
+    var appearance: DoughAppearance = .unknown
+    var note: String = ""
+}
+
+struct DoughArchive: Identifiable, Codable, Equatable {
+    var id: UUID = UUID()
+    var savedAt: Date = .now
+    var recipe: DoughRecipe
+    var events: [DoughEvent]
+}
+
+struct PersistedState: Codable {
+    var recipe: DoughRecipe
+    var plan: FermentationPlan
+    var events: [DoughEvent]
+    var archives: [DoughArchive]
+}
+
+struct FermentationPoint: Identifiable {
+    var hour: Double
+    var index: Double
+    var projected: Bool
+    var id: Int { Int(hour * 100) }
+}
+
+struct ProcessAdvice {
+    var title: String
+    var message: String
+    var detail: String
+    var nextStage: DoughStage
+    var status: Status
+    enum Status { case waiting, ready, caution, risk }
+}
+
+@MainActor
+final class DoughStore: ObservableObject {
+    @Published var recipe = DoughRecipe()
+    @Published var plan = FermentationPlan()
+    @Published var events: [DoughEvent] = []
+    @Published var archives: [DoughArchive] = []
+    private let fileURL: URL
+
+    init() {
+        let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("PizzaLab", isDirectory: true)
+        fileURL = directory.appendingPathComponent("local-data.json")
+        load()
+    }
+
+    var latestCoreEvent: DoughEvent? {
+        events.sorted(by: { $0.date < $1.date }).last(where: { $0.stage != .measurement })
+    }
+    var sortedEvents: [DoughEvent] { events.sorted(by: { $0.date > $1.date }) }
+    var mixEvent: DoughEvent? { events.filter { $0.stage == .mix }.max(by: { $0.date < $1.date }) }
+    var batchStarted: Bool { mixEvent != nil }
+    var elapsedHours: Double {
+        guard let mixEvent else { return 0 }
+        return max(0, Date.now.timeIntervalSince(mixEvent.date) / 3600)
+    }
+    var peakLoad: Double { 12.0 }
+    var riskLoad: Double { peakLoad * max(1.04, recipe.overproofTolerance) }
+    var currentLoad: Double {
+        guard let mix = mixEvent else { return 0 }
+        return load(at: .now, from: mix.date)
+    }
+    var fermentationPercent: Double { min(150, currentLoad / peakLoad * 100) }
+    var fermentationStatus: String {
+        if !batchStarted { return "Proces nie został rozpoczęty" }
+        if currentLoad < peakLoad * 0.78 { return "Fermentacja trwa · przed szczytem" }
+        if currentLoad <= riskLoad { return "Okno użycia · sprawdź kulki" }
+        return "Po modelowanym szczycie · oceń ciasto"
+    }
+
+    func save() {
+        writeState()
+    }
+
+    func saveImmediately() {
+        writeState()
+    }
+
+    private func writeState() {
+        do {
+            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            let payload = PersistedState(recipe: recipe, plan: plan, events: events, archives: archives)
+            let data = try JSONEncoder.pizzalab.encode(payload)
+            try data.write(to: fileURL, options: [.atomic, .completeFileProtectionUnlessOpen])
+        } catch {
+            print("PizzaLab local save failed: \(error.localizedDescription)")
+        }
+    }
+
+    private func load() {
+        guard let data = try? Data(contentsOf: fileURL),
+              let saved = try? JSONDecoder.pizzalab.decode(PersistedState.self, from: data) else { return }
+        recipe = saved.recipe
+        plan = saved.plan
+        events = saved.events
+        archives = saved.archives
+    }
+
+    func archiveAndStartNewBatch() {
+        if !events.isEmpty {
+            archives.insert(DoughArchive(recipe: recipe, events: events), at: 0)
+        }
+        events = []
+        saveImmediately()
+    }
+
+    func addEvent(stage: DoughStage, date: Date = .now, doughTemp: Double?, environmentTemp: Double?, appearance: DoughAppearance, note: String) {
+        let contextStage = stage == .measurement ? (latestCoreEvent?.stage ?? stage) : stage
+        let event = DoughEvent(stage: stage, date: date, doughTemp: doughTemp, environmentTemp: environmentTemp, appearance: appearance, note: note.trimmingCharacters(in: .whitespacesAndNewlines))
+        events.append(event)
+        if stage == .mix, let doughTemp { plan.mixTemp = doughTemp }
+        if contextStage == .fridge, let environmentTemp { plan.fridgeTemp = environmentTemp }
+        if contextStage != .fridge, let environmentTemp { plan.roomTemp = environmentTemp }
+        saveImmediately()
+    }
+
+    func undoLastEvent() {
+        guard !events.isEmpty else { return }
+        events.removeLast()
+        saveImmediately()
+    }
+
+    func currentLoadAt(hour: Double) -> Double {
+        guard let mixEvent else { return 0 }
+        let date = mixEvent.date.addingTimeInterval(max(0, hour) * 3600)
+        return load(at: min(date, .now), from: mixEvent.date)
+    }
+
+    func projectedLoadAt(hour: Double) -> Double {
+        guard let mixEvent else { return 0 }
+        let date = mixEvent.date.addingTimeInterval(max(0, hour) * 3600)
+        return date <= .now ? load(at: date, from: mixEvent.date) : projectedLoad(at: date, from: mixEvent.date)
+    }
+
+    var recommendation: ProcessAdvice {
+        guard let last = latestCoreEvent else {
+            return .init(title: "Zapisz koniec wyrabiania", message: "Kliknij „Zrobione teraz” po wyrobieniu. Zapisz temperaturę ciasta i temperaturę w kuchni.", detail: "Od tej rzeczywistej godziny liczymy dalsze etapy.", nextStage: .mix, status: .ready)
+        }
+        let elapsed = Date.now.timeIntervalSince(last.date) / 3600
+        let lastReading = events.sorted(by: { $0.date < $1.date }).last(where: { $0.doughTemp != nil || $0.appearance != .unknown })
+        let warmObservation = lastReading?.appearance == .growing || lastReading?.appearance == .soft || lastReading?.appearance == .bubbly
+
+        switch last.stage {
+        case .mix:
+            let left = plan.bulkMinutes / 60 - elapsed
+            if left > 0.02 {
+                return .init(title: "Masa odpoczywa", message: "Zostaw ją przykrytą. Orientacyjnie zostało \(Int(ceil(left * 60))) min, ale możesz zapisać kolejny pomiar, gdy sprawdzisz ciasto.", detail: "Jeśli odpoczynek się wydłuży, nie cofaj godziny wyrobienia i nie dosypuj drożdży.", nextStage: .measurement, status: .waiting)
+            }
+            let warm = lastReading?.doughTemp.map { $0 >= 26 } ?? false
+            return .init(title: "Sprawdź masę przed kulkowaniem", message: "Jeśli jest rozluźniona i sprężysta, podziel ją na porcje. Jeśli nadal stawia opór, odczekaj 10–15 min i sprawdź ponownie.", detail: warm ? "Ciasto jest ciepłe; po kulkowaniu będzie pracować szybciej. Kontroluj wzrost częściej." : "Oceniaj rozciągliwość i napięcie, nie sam zegar.", nextStage: .ball, status: warm ? .caution : .ready)
+        case .bulkEnd:
+            return .init(title: "Podziel i zaokrąglij", message: "Zapisz temperaturę masy i wygląd kulek. Nie dosypuj odruchowo dużo mąki, jeśli ciasto się klei.", detail: "Po kulkowaniu szczelnie przykryj pojemnik.", nextStage: .ball, status: .ready)
+        case .ball:
+            return .init(title: "Kulki odpoczywają na blacie", message: "Zostaw je przykryte. Nie musisz z góry znać godziny lodówki — wróć i zapisz temperaturę oraz wzrost.", detail: "W \(Int(plan.roomTemp))°C planowany czas to około \(Int(plan.ballRoomHours)) h, ale wzrost może skrócić ten etap.", nextStage: .ballRest, status: .waiting)
+        case .ballRest:
+            let target = plan.ballRoomHours * pow(2, (plan.roomTemp - 21) / 10)
+            if elapsed < target * 0.40, !warmObservation {
+                return .init(title: "Sprawdź ponownie za chwilę", message: "Kulki nie muszą jeszcze iść do lodówki. Gdy zauważysz wyraźny wzrost lub mięknięcie, zapisz obserwację.", detail: "Jeśli plan się opóźnia, zanotuj faktyczną godzinę. Nie zmieniaj poprzednich etapów.", nextStage: .measurement, status: .waiting)
+            }
+            let grown = warmObservation
+            return .init(title: grown ? "Wzrost jest widoczny" : "Oceń, czy już chłodzić", message: grown ? "Kulki są napowietrzone lub miękkie. Jeśli nadal trzymają kształt, wstaw je do lodówki teraz." : "Dotknij i obejrzyj kulki. Jeśli szybko rosną albo się rozlewają, schłodź je wcześniej.", detail: "Przykryj pojemnik szczelnie. Zapisz temperaturę w lodówce, jeśli ją zmierzysz.", nextStage: .fridge, status: grown ? .ready : .caution)
+        case .fridge:
+            let remaining = max(0, plan.fridgeHours - elapsed)
+            let point = forecastPeakHour
+            if currentLoad > riskLoad {
+                return .init(title: "Ryzyko przefermentowania", message: "Model wskazuje, że ciasto mogło minąć swój szczyt. Jeśli jest płaskie, lejące lub rwie się, piecz możliwie szybko i obchodź się delikatnie.", detail: "Nie wyrabiaj ponownie i nie dosypuj drożdży. Chłód spowalnia fermentację, nie cofa jej.", nextStage: .takeout, status: .risk)
+            }
+            if currentLoad >= peakLoad * 0.78 || remaining == 0 {
+                return .init(title: "Oceń kulki przed wyjęciem", message: "Zbliża się przewidywane okno użycia. Sprężyste, napowietrzone kulki można wyjąć; bardzo płaskie i lejące wymagają szybkiego wypieku.", detail: "Modelowany szczyt za \(Int(max(0, point - elapsed) * 60)) min. Oceniaj też wzrost, zapach i napięcie.", nextStage: .takeout, status: .ready)
+            }
+            return .init(title: "Fermentacja trwa w chłodzie", message: "Kulki mogą jeszcze zostać w lodówce. Model przewiduje około \(Int(remaining)) h według Twojego planu.", detail: "Temperatura ciasta, nie tylko powietrza w lodówce, zmienia tempo. Zapisz pomiar przy otwarciu pojemnika.", nextStage: .measurement, status: .waiting)
+        case .takeout:
+            let remaining = max(0, plan.finalHours - elapsed)
+            if currentLoad > riskLoad {
+                return .init(title: "Piecz możliwie szybko", message: "Ciasto jest po modelowanym szczycie. Jeśli kulki utrzymują kształt, formuj delikatnie i wypiekaj.", detail: "Nie czekaj na idealną godzinę, jeśli kulki tracą napięcie.", nextStage: .bake, status: .risk)
+            }
+            return .init(title: remaining > 0.1 ? "Kulki ogrzewają się" : "Przygotuj piec", message: remaining > 0.1 ? "Plan mówi o jeszcze \(Int(ceil(remaining * 60))) min, ale piecz wcześniej, jeśli szybko miękną." : "Napowietrzona i rozciągliwa kulka jest gotowa do formowania.", detail: "Nagrzej piekarnik z wyprzedzeniem. Nie wyciskaj powietrza z brzegu.", nextStage: remaining > 0.1 ? .measurement : .bake, status: .ready)
+        case .bake:
+            return .init(title: "Ben fatto", message: "Zapisany przebieg zostaje w dzienniku. Możesz zacząć nową partię bez utraty tych notatek.", detail: "Po nowym wyrobieniu model zacznie liczyć od rzeczywistej godziny.", nextStage: .mix, status: .ready)
+        case .measurement:
+            return .init(title: "Zapisz pomiar", message: "Wybierz ostatni rzeczywisty etap procesu i dodaj temperaturę oraz obserwację.", detail: "Pomiary poprawiają model, ale nie zastępują oceny ciasta.", nextStage: .measurement, status: .waiting)
+        }
+    }
+
+    var forecastPeakHour: Double {
+        let result = forecastPoints.first(where: { $0.index >= peakLoad })
+        return result?.hour ?? projectedEndHour
+    }
+
+    var forecastRiskHour: Double {
+        let result = forecastPoints.first(where: { $0.index >= riskLoad })
+        return result?.hour ?? max(forecastPeakHour + 0.5, projectedEndHour)
+    }
+
+    var projectedEndHour: Double {
+        plan.bulkMinutes / 60 + plan.ballRoomHours + plan.fridgeHours + plan.finalHours
+    }
+
+    var forecastPoints: [FermentationPoint] {
+        guard let mix = mixEvent else { return stride(from: 0.0, through: projectedEndHour * 1.5, by: 1).map { FermentationPoint(hour: $0, index: 0, projected: true) } }
+        let total = max(24, max(projectedEndHour * 1.45, elapsedHours + 8))
+        return stride(from: 0.0, through: total, by: 1).map { hour in
+            let date = mix.date.addingTimeInterval(hour * 3600)
+            let actual = date <= .now
+            let value = actual ? load(at: date, from: mix.date) : projectedLoad(at: date, from: mix.date)
+            return FermentationPoint(hour: hour, index: value, projected: !actual)
+        }
+    }
+
+    private func projectedLoad(at date: Date, from mixDate: Date) -> Double {
+        guard date > .now else { return load(at: date, from: mixDate) }
+        guard let last = latestCoreEvent else { return 0 }
+        let lastAge = max(0, Date.now.timeIntervalSince(last.date) / 3600)
+        var target = Date.now
+        var predicted = currentLoad
+        let latestDoughTemp = events
+            .filter { $0.date <= .now && $0.doughTemp != nil }
+            .max(by: { $0.date < $1.date })?.doughTemp
+        let latestEnvironment = events
+            .filter { $0.date <= .now && $0.environmentTemp != nil }
+            .max(by: { $0.date < $1.date })?.environmentTemp
+        var doughTemp = latestDoughTemp ?? plan.roomTemp
+        var environment = latestEnvironment ?? (last.stage == .fridge ? plan.fridgeTemp : plan.roomTemp)
+        var activeStage = last.stage
+
+        // Durations begin from the actual logged stage; forecast starts now.
+        let futureStages: [(DoughStage, Double, Double)] = {
+            switch last.stage {
+            case .mix: return [(.bulkEnd, max(0, plan.bulkMinutes / 60 - lastAge), plan.roomTemp), (.ball, 0, plan.roomTemp), (.ballRest, plan.ballRoomHours, plan.roomTemp), (.fridge, plan.fridgeHours, plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
+            case .bulkEnd: return [(.ball, 0, plan.roomTemp), (.ballRest, plan.ballRoomHours, plan.roomTemp), (.fridge, plan.fridgeHours, plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
+            case .ball: return [(.ballRest, plan.ballRoomHours, plan.roomTemp), (.fridge, plan.fridgeHours, plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
+            case .ballRest: return [(.fridge, plan.fridgeHours, plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
+            case .fridge: return [(.fridge, max(0, plan.fridgeHours - lastAge), plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
+            case .takeout: return [(.bake, max(0, plan.finalHours - lastAge), plan.roomTemp)]
+            case .bake, .measurement: return []
+            }
+        }()
+        for (stage, duration, temperature) in futureStages {
+            environment = temperature
+            activeStage = stage
+            let end = target.addingTimeInterval(max(0, duration) * 3600)
+            let segmentEnd = min(date, end)
+            if segmentEnd > target {
+                predicted += integrate(from: target, to: segmentEnd, startTemp: doughTemp, environment: environment, stage: activeStage)
+                    * recipe.fermentationActivityFactor
+                doughTemp = tempAt(doughTemp, environment, segmentEnd.timeIntervalSince(target) / 3600, stage: activeStage)
+                target = segmentEnd
+            }
+            if date <= end { return predicted }
+            // Zero-duration transitions (e.g. balling) do not consume process time.
+            target = end
+        }
+        if date > target {
+            environment = plan.roomTemp
+            predicted += integrate(from: target, to: date, startTemp: doughTemp, environment: environment, stage: activeStage)
+                * recipe.fermentationActivityFactor
+        }
+        return predicted
+    }
+
+    private func load(at date: Date, from mixDate: Date) -> Double {
+        guard date > mixDate else { return 0 }
+        let readings = events.filter { $0.date >= mixDate && $0.date <= date }.sorted { $0.date < $1.date }
+        var cursor = mixDate
+        var temp = events.first(where: { $0.stage == .mix })?.doughTemp ?? plan.mixTemp
+        var environment = plan.roomTemp
+        var activeStage: DoughStage = .mix
+        var sum = 0.0
+        for event in readings where event.date >= cursor {
+            let segmentHours = event.date.timeIntervalSince(cursor) / 3600
+            sum += integrate(from: cursor, to: event.date, startTemp: temp, environment: environment, stage: activeStage)
+            cursor = event.date
+            if let measured = event.doughTemp { temp = measured }
+            else { temp = tempAt(temp, environment, segmentHours, stage: activeStage) }
+            activeStage = event.stage == .measurement ? activeStage : event.stage
+            environment = event.environmentTemp ?? ((activeStage == .fridge) ? plan.fridgeTemp : plan.roomTemp)
+        }
+        sum += integrate(from: cursor, to: date, startTemp: temp, environment: environment, stage: activeStage)
+        return sum * recipe.fermentationActivityFactor
+    }
+
+    private func integrate(from start: Date, to end: Date, startTemp: Double, environment: Double, stage: DoughStage) -> Double {
+        guard end > start else { return 0 }
+        let hours = end.timeIntervalSince(start) / 3600
+        let steps = max(1, Int(ceil(hours * 4)))
+        let step = hours / Double(steps)
+        var value = 0.0
+        for i in 0..<steps {
+            let t1 = Double(i) * step
+            let t2 = Double(i + 1) * step
+            let tm = (t1 + t2) / 2
+            value += (rate(tempAt(startTemp, environment, t1, stage: stage)) +
+                      4 * rate(tempAt(startTemp, environment, tm, stage: stage)) +
+                      rate(tempAt(startTemp, environment, t2, stage: stage))) / 6 * step
+        }
+        return value
+    }
+
+    private func tempAt(_ start: Double, _ environment: Double, _ hours: Double, stage: DoughStage) -> Double {
+        let tau: Double = stage == .fridge ? 2.6 : 0.9
+        return environment + (start - environment) * exp(-max(0, hours) / tau)
+    }
+
+    private func rate(_ celsius: Double) -> Double {
+        let t = celsius + 273.15
+        let ref = 22.0 + 273.15
+        let gas = 8.314
+        let activationEnergy = 62_000.0
+        let thermal = exp(-activationEnergy / gas * (1 / t - 1 / ref))
+        if celsius >= 10 { return min(3.2, max(0.08, thermal)) }
+        let atTen = exp(-activationEnergy / gas * (1 / (283.15) - 1 / ref))
+        let coldRamp = max(0.015, (celsius + 1) / 11)
+        return atTen * coldRamp
+    }
+
+    func exportURL() throws -> URL {
+        let state = PersistedState(recipe: recipe, plan: plan, events: events, archives: archives)
+        let data = try JSONEncoder.pizzalab.encode(state)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("PizzaLab-kopia.json")
+        try data.write(to: url, options: .atomic)
+        return url
+    }
+
+    func backupData() throws -> Data {
+        let state = PersistedState(recipe: recipe, plan: plan, events: events, archives: archives)
+        return try JSONEncoder.pizzalab.encode(state)
+    }
+
+    func importBackup(_ data: Data) throws {
+        let saved = try JSONDecoder.pizzalab.decode(PersistedState.self, from: data)
+        recipe = saved.recipe
+        plan = saved.plan
+        events = saved.events
+        archives = saved.archives
+        saveImmediately()
+    }
+
+    func resetAllData() {
+        recipe = DoughRecipe()
+        plan = FermentationPlan()
+        events = []
+        archives = []
+        saveImmediately()
+    }
+}
+
+extension JSONEncoder {
+    static var pizzalab: JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return encoder
+    }
+}
+extension JSONDecoder {
+    static var pizzalab: JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }
+}
