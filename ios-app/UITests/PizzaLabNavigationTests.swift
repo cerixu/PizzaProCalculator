@@ -14,7 +14,7 @@ final class PizzaLabNavigationTests: XCTestCase {
             ("Mąki", "Poznaj swoją")
         ]
         for (title, heading) in expectedTabs {
-            let tab = app.buttons[title]
+            let tab = app.buttons["main-tab-\(title)"]
             XCTAssertTrue(tab.waitForExistence(timeout: 8), "Missing tab: \(title)")
             tab.tap()
             XCTAssertTrue(tab.isSelected, "Tab did not become selected: \(title)")

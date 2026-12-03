@@ -647,7 +647,7 @@ final class DoughStore: ObservableObject {
         guard date > mixDate else { return 0 }
         let readings = events.filter { $0.date >= mixDate && $0.date <= date }.sorted { $0.date < $1.date }
         var cursor = mixDate
-        var temp = events.first(where: { $0.stage == .mix })?.doughTemp ?? plan.mixTemp
+        var temp = mixEvent?.doughTemp ?? plan.mixTemp
         var environment = plan.roomTemp
         var activeStage: DoughStage = .mix
         var sum = 0.0

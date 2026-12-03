@@ -33,6 +33,24 @@ final class FermentationModelTests: XCTestCase {
         XCTAssertLessThan(cold.currentLoadAt(hour: 48), warm.currentLoadAt(hour: 48))
     }
 
+    @MainActor func testLatestMixStartsTheThermalHistory() {
+        let latestMixDate = Date.now.addingTimeInterval(-24 * 3600)
+        let store = makeStore(leavenPercent: 0.65, fridgeTemperature: 4)
+        store.plan.mixTemp = 23
+        let latestMix = DoughEvent(stage: .mix, date: latestMixDate, environmentTemp: 21)
+        let fridge = DoughEvent(stage: .fridge, date: latestMixDate.addingTimeInterval(3600), environmentTemp: 4)
+        store.events = [
+            DoughEvent(stage: .mix, date: latestMixDate.addingTimeInterval(-24 * 3600), doughTemp: 34, environmentTemp: 21),
+            latestMix,
+            fridge
+        ]
+
+        let expected = makeStore(leavenPercent: 0.65, fridgeTemperature: 4)
+        expected.plan.mixTemp = 23
+        expected.events = [latestMix, fridge]
+        XCTAssertEqual(store.currentLoadAt(hour: 24), expected.currentLoadAt(hour: 24), accuracy: 0.001)
+    }
+
     @MainActor func testRecordedFermentationLoadDoesNotGoBackwards() {
         let store = makeStore(leavenPercent: 0.65, fridgeTemperature: 4)
         let loads = [6.0, 12.0, 24.0, 36.0, 48.0].map { store.currentLoadAt(hour: $0) }
