@@ -63,10 +63,16 @@ struct ProcessView: View {
     }
 
     private var batchSummary: some View {
-        HStack(spacing: 0) {
-            SummaryMetric(title: "NASTAW", value: store.recipe.style.isPanStyle ? "\(store.recipe.count) × \(Int(store.recipe.ballWeight)) g / blacha" : "\(store.recipe.count) × \(Int(store.recipe.ballWeight)) g")
-            SummaryMetric(title: "WYROBIONO", value: store.mixEvent.map { $0.date.formatted(date: .omitted, time: .shortened) } ?? "czeka")
-            SummaryMetric(title: "POSTĘP", value: store.batchStarted ? "\(Int(store.fermentationPercent))%" : "—")
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 0) {
+                SummaryMetric(title: "NASTAW", value: store.recipe.style.isPanStyle ? "\(store.recipe.count) × \(Int(store.recipe.ballWeight)) g / blacha" : "\(store.recipe.count) × \(Int(store.recipe.ballWeight)) g")
+                SummaryMetric(title: "WYROBIONO", value: store.mixEvent.map { $0.date.formatted(date: .omitted, time: .shortened) } ?? "czeka")
+                SummaryMetric(title: "POSTĘP", value: store.batchStarted ? "\(Int(store.fermentationPercent))%" : "—")
+            }
+            Text(store.recipe.name.isEmpty ? "Moje ciasto" : store.recipe.name)
+                .font(.system(size: 16, weight: .semibold, design: .serif))
+                .foregroundStyle(Palette.dough)
+                .lineLimit(1)
         }
         .padding(.vertical, 11)
         .padding(.horizontal, 12)

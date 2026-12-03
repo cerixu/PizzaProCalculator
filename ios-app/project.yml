@@ -19,8 +19,8 @@ targets:
     platform: iOS
     sources:
       - path: Sources
-    resources:
       - path: Assets.xcassets
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: "com.rekinludojad.pizzalab"

@@ -207,6 +207,7 @@ enum DoughAppearance: String, CaseIterable, Identifiable, Codable {
 }
 
 struct DoughRecipe: Codable, Equatable {
+    var name: String = "Moje ciasto"
     var count: Int = 4
     var ballWeight: Double = 250
     var style: PizzaStyle = .napoletana
@@ -269,6 +270,32 @@ struct DoughRecipe: Codable, Equatable {
     var hydrationActivity: Double { min(1.16, max(0.84, 1 + (hydration - 62) * 0.004)) }
     var sugarActivity: Double { min(1.10, max(0.94, 1 + sugar * 0.012)) }
     var overproofTolerance: Double { strengthTolerance * hydrationTolerance }
+}
+
+// Keep local data written by earlier app versions readable after adding recipe fields.
+extension DoughRecipe {
+    private enum CodingKeys: String, CodingKey {
+        case name, count, ballWeight, style, flourID, blendFlourID, blendPercent
+        case hydration, salt, oil, sugar, leaven, leavenPercent, starterHydration
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        name = try values.decodeIfPresent(String.self, forKey: .name) ?? "Moje ciasto"
+        count = try values.decodeIfPresent(Int.self, forKey: .count) ?? 4
+        ballWeight = try values.decodeIfPresent(Double.self, forKey: .ballWeight) ?? 250
+        style = try values.decodeIfPresent(PizzaStyle.self, forKey: .style) ?? .napoletana
+        flourID = try values.decodeIfPresent(String.self, forKey: .flourID) ?? "caputo-pizzeria"
+        blendFlourID = try values.decodeIfPresent(String.self, forKey: .blendFlourID) ?? ""
+        blendPercent = try values.decodeIfPresent(Double.self, forKey: .blendPercent) ?? 0
+        hydration = try values.decodeIfPresent(Double.self, forKey: .hydration) ?? 62
+        salt = try values.decodeIfPresent(Double.self, forKey: .salt) ?? 2.8
+        oil = try values.decodeIfPresent(Double.self, forKey: .oil) ?? 0
+        sugar = try values.decodeIfPresent(Double.self, forKey: .sugar) ?? 0
+        leaven = try values.decodeIfPresent(LeavenKind.self, forKey: .leaven) ?? .molino
+        leavenPercent = try values.decodeIfPresent(Double.self, forKey: .leavenPercent) ?? 0.65
+        starterHydration = try values.decodeIfPresent(Double.self, forKey: .starterHydration) ?? 100
+    }
 }
 
 struct FermentationPlan: Codable, Equatable {
@@ -393,6 +420,7 @@ final class DoughStore: ObservableObject {
             archives.insert(DoughArchive(recipe: recipe, events: events), at: 0)
         }
         events = []
+        recipe.name = "Nowe ciasto"
         saveImmediately()
     }
 

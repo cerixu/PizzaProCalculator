@@ -131,6 +131,19 @@ struct RecipeView: View {
         VStack(alignment: .leading, spacing: 14) {
             let panStyle = store.recipe.style.isPanStyle
             CardHeading(number: "01", title: panStyle ? "Ile blach?" : "Ile kulek?", subtitle: "Ustaw wielkość partii")
+            VStack(alignment: .leading, spacing: 6) {
+                Text("NAZWA PARTII").sectionEyebrow()
+                TextField("np. Napoletana na sobotę", text: recipe.name)
+                    .font(.system(size: 17, weight: .medium, design: .rounded))
+                    .foregroundStyle(Palette.text)
+                    .textInputAutocapitalization(.sentences)
+                    .submitLabel(.done)
+                    .padding(.horizontal, 12)
+                    .frame(height: 46)
+                    .background(Palette.raised.opacity(0.82), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .overlay(alignment: .bottom) { Rectangle().fill(Palette.line.opacity(0.55)).frame(height: 0.7).padding(.horizontal, 11) }
+                    .accessibilityLabel("Nazwa partii ciasta")
+            }
             HStack(spacing: 12) {
                 WholeNumberField(title: panStyle ? "LICZBA BLACH" : "LICZBA KULEK", value: recipe.count, unit: panStyle ? "bl." : "szt.", range: 1...200)
                 NumericField(title: panStyle ? "MASA NA BLACHĘ" : "WAGA KULKI", value: recipe.ballWeight, unit: "g", range: 80...5000, step: 10)

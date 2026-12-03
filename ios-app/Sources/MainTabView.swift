@@ -13,16 +13,16 @@ struct MainTabView: View {
     var body: some View {
         TabView(selection: $selected) {
             RecipeView()
-                .tabItem { Text("Ciasto") }
+                .tabItem { TabGlyph(kind: .dough); Text("Ciasto") }
                 .tag(AppTab.dough)
             ProcessView()
-                .tabItem { Text("Fermentacja") }
+                .tabItem { TabGlyph(kind: .fermentation); Text("Fermentacja") }
                 .tag(AppTab.process)
             KnowledgeView()
-                .tabItem { Text("Nauka") }
+                .tabItem { TabGlyph(kind: .knowledge); Text("Nauka") }
                 .tag(AppTab.learn)
             FlourAtlasView()
-                .tabItem { Text("Mąki") }
+                .tabItem { TabGlyph(kind: .flour); Text("Mąki") }
                 .tag(AppTab.flour)
         }
         .toolbarBackground(Palette.surface, for: .tabBar)
@@ -65,23 +65,22 @@ struct ScreenShell<Content: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                AppBrand()
                 Spacer()
                 Menu {
                     Button("Kopia i eksport danych", systemImage: "externaldrive") { showingSettings = true }
                     Button("O aplikacji", systemImage: "info.circle") { showingSettings = true }
                 } label: {
                     Image(systemName: "ellipsis")
-                        .font(.system(size: 18, weight: .medium))
+                        .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(Palette.secondary)
-                        .frame(width: 34, height: 34)
+                        .frame(width: 38, height: 32)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Menu aplikacji")
             }
             .padding(.horizontal, 20)
-            .padding(.top, 7)
-            .padding(.bottom, 5)
-            .background(PaperBackground())
+            .padding(.top, 3)
+            .padding(.bottom, 1)
 
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 17) {
