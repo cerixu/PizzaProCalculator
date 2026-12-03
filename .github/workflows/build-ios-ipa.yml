@@ -31,6 +31,28 @@ jobs:
           xcodebuild -version
           brew install xcodegen
 
+      - name: Run fermentation tests on iPhone simulator
+        working-directory: ios-app
+        run: |
+          mkdir -p build
+          xcodegen generate --spec project.yml
+          device_id=$(xcrun simctl list devices available | awk -F '[()]' '/iPhone 17 Pro Max/ { print $2; exit }')
+          if [[ -z "$device_id" ]]; then
+            device_id=$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ { print $2; exit }')
+          fi
+          if [[ -z "$device_id" ]]; then
+            echo "No available iPhone simulator found." >&2
+            exit 1
+          fi
+          echo "Testing on iPhone simulator $device_id"
+          xcodebuild test \
+            -project PizzaLab.xcodeproj \
+            -scheme PizzaLab \
+            -destination "platform=iOS Simulator,id=$device_id" \
+            -parallel-testing-enabled NO \
+            -resultBundlePath build/PizzaLab-tests.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+
       - name: Build IPA
         working-directory: ios-app
         run: zsh build-ipa.sh

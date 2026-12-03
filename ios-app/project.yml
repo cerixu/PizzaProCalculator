@@ -21,6 +21,10 @@ targets:
       - path: Sources
       - path: Assets.xcassets
         buildPhase: resources
+    scheme:
+      testTargets:
+        - PizzaLabTests
+        - PizzaLabUITests
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: "com.rekinludojad.pizzalab"
@@ -28,4 +32,27 @@ targets:
         SWIFT_VERSION: "5.0"
         INFOPLIST_KEY_CFBundleName: "PizzaLab"
         INFOPLIST_KEY_LSApplicationCategoryType: "public.app-category.food-and-drink"
+  PizzaLabTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: PizzaLab
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: "com.rekinludojad.pizzalab.tests"
+        GENERATE_INFOPLIST_FILE: "YES"
+  PizzaLabUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: PizzaLab
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: "com.rekinludojad.pizzalab.uitests"
+        GENERATE_INFOPLIST_FILE: "YES"
+        TEST_TARGET_NAME: "PizzaLab"
 

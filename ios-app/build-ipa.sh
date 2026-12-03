@@ -14,7 +14,6 @@ if ! command -v xcodebuild >/dev/null 2>&1; then
 fi
 
 mkdir -p build
-swift scripts/generate-app-icon.swift Assets.xcassets/AppIcon.appiconset/AppIcon.png
 xcodegen generate --spec project.yml
 
 xcodebuild \

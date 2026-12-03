@@ -354,7 +354,7 @@ struct NumericField: View {
     private func commit() {
         let normalized = draft.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: ",", with: ".")
-        if let parsed = Double(normalized) {
+        if let parsed = Double(normalized), parsed.isFinite {
             value = range.map { min($0.upperBound, max($0.lowerBound, parsed)) } ?? parsed
         }
         draft = formatted(value)
@@ -378,7 +378,7 @@ struct NumericField: View {
                     .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
                     .onChange(of: draft) { _, raw in
                         let normalized = raw.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")
-                        if let parsed = Double(normalized) { value = parsed }
+                        if let parsed = Double(normalized), parsed.isFinite { value = parsed }
                     }
                     .onSubmit { commit(); focused = false }
                     .toolbar {

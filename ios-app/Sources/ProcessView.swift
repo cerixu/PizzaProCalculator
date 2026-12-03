@@ -486,6 +486,7 @@ struct EventRow: View {
 }
 
 struct EventEntrySheet: View {
+    private enum TemperatureField: Hashable { case dough, environment }
     @EnvironmentObject private var store: DoughStore
     @Environment(\.dismiss) private var dismiss
     var initialStage: DoughStage
@@ -497,6 +498,8 @@ struct EventEntrySheet: View {
     @State private var note: String
     @State private var customTime: Bool
     @State private var eventDate: Date
+    @State private var validationMessage: String?
+    @FocusState private var temperatureFieldFocused: TemperatureField?
 
     init(initialStage: DoughStage, existingEvent: DoughEvent? = nil) {
         self.initialStage = initialStage
@@ -522,7 +525,7 @@ struct EventEntrySheet: View {
                     }
                     .tint(Palette.tomatoPale)
                     if customTime {
-                        DatePicker("Godzina zdarzenia", selection: $eventDate, in: ...Date.now, displayedComponents: [.date, .hourAndMinute])
+                        DatePicker("Godzina zdarzenia", selection: $eventDate, in: allowedEventDates, displayedComponents: [.date, .hourAndMinute])
                             .environment(\.locale, Locale(identifier: "pl_PL"))
                     } else {
                         HStack {
@@ -543,12 +546,22 @@ struct EventEntrySheet: View {
                 Section {
                     TextField("np. 23,5", text: $doughTemp)
                         .keyboardType(.decimalPad)
+                        .focused($temperatureFieldFocused, equals: .dough)
                     TextField(stage == .fridge ? "Temperatura lodówki · °C" : "Temperatura kuchni / miejsca · °C", text: $environmentTemp)
                         .keyboardType(.decimalPad)
+                        .focused($temperatureFieldFocused, equals: .environment)
                 } header: {
                     Text("Temperatury · opcjonalne, ale pomocne")
                 } footer: {
                     Text("Przy powtarzanych pomiarach model lepiej uwzględnia zmianę temperatury ciasta, kuchni i lodówki.")
+                }
+
+                if let validationMessage {
+                    Section {
+                        Label(validationMessage, systemImage: "exclamationmark.triangle.fill")
+                            .font(.footnote)
+                            .foregroundStyle(Palette.tomatoPale)
+                    }
                 }
 
                 Section("Co widzisz?") {
@@ -583,6 +596,11 @@ struct EventEntrySheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Zapisz") { save() }.fontWeight(.semibold).foregroundStyle(Palette.tomatoPale)
                 }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Gotowe") { temperatureFieldFocused = nil }
+                        .tint(Palette.tomatoPale)
+                }
             }
             .tint(Palette.tomatoPale)
         }
@@ -591,12 +609,24 @@ struct EventEntrySheet: View {
 
     private func parse(_ value: String) -> Double? {
         let normalized = value.replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: " ", with: "")
-        return Double(normalized)
+        guard let parsed = Double(normalized), parsed.isFinite else { return nil }
+        return parsed
     }
 
     private func save() {
         let dough = parse(doughTemp)
         let environment = parse(environmentTemp)
+        let hasDoughValue = !doughTemp.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let hasEnvironmentValue = !environmentTemp.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        guard !hasDoughValue || (dough.map { (0...45).contains($0) } ?? false) else {
+            validationMessage = "Temperatura ciasta musi mieścić się w zakresie 0–45°C."
+            return
+        }
+        guard !hasEnvironmentValue || (environment.map { (-10...50).contains($0) } ?? false) else {
+            validationMessage = "Temperatura miejsca musi mieścić się w zakresie −10–50°C."
+            return
+        }
+        validationMessage = nil
         let date = customTime ? eventDate : .now
         if var event = existingEvent {
             event.stage = stage
@@ -610,6 +640,15 @@ struct EventEntrySheet: View {
             store.addEvent(stage: stage, date: date, doughTemp: dough, environmentTemp: environment, appearance: appearance, note: note)
         }
         dismiss()
+    }
+
+    private var allowedEventDates: ClosedRange<Date> {
+        let otherEvents = store.events.filter { $0.id != existingEvent?.id }
+        let prior = otherEvents.filter { $0.date <= eventDate }.max(by: { $0.date < $1.date })?.date
+        let next = otherEvents.filter { $0.date >= eventDate }.min(by: { $0.date < $1.date })?.date
+        let lower = prior ?? otherEvents.map(\.date).min() ?? Date(timeIntervalSince1970: 0)
+        let upper = min(next ?? .now, .now)
+        return min(lower, upper)...max(lower, upper)
     }
 }
 

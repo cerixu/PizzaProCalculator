@@ -233,7 +233,8 @@ struct DoughRecipe: Codable, Equatable {
         }
     }
     var yeastActivityFactor: Double {
-        pow(max(0.08, leavenFactor), 0.72) * leaven.rateAdjustment
+        guard leavenPercent.isFinite, leavenPercent > 0 else { return 0 }
+        return pow(max(0, leavenFactor), 0.72) * leaven.rateAdjustment
     }
     var fermentationActivityFactor: Double {
         yeastActivityFactor * saltActivity * hydrationActivity * sugarActivity
@@ -270,6 +271,26 @@ struct DoughRecipe: Codable, Equatable {
     var hydrationActivity: Double { min(1.16, max(0.84, 1 + (hydration - 62) * 0.004)) }
     var sugarActivity: Double { min(1.10, max(0.94, 1 + sugar * 0.012)) }
     var overproofTolerance: Double { strengthTolerance * hydrationTolerance }
+
+    mutating func sanitize() {
+        func bounded(_ value: Double, _ range: ClosedRange<Double>, fallback: Double) -> Double {
+            guard value.isFinite else { return fallback }
+            return min(range.upperBound, max(range.lowerBound, value))
+        }
+        name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60))
+        if name.isEmpty { name = "Nowe ciasto" }
+        count = min(200, max(1, count))
+        ballWeight = bounded(ballWeight, 80...5000, fallback: 250)
+        blendPercent = bounded(blendPercent, 0...100, fallback: 0)
+        hydration = bounded(hydration, 45...100, fallback: 62)
+        salt = bounded(salt, 0...5, fallback: 2.8)
+        oil = bounded(oil, 0...12, fallback: 0)
+        sugar = bounded(sugar, 0...12, fallback: 0)
+        leavenPercent = bounded(leavenPercent, 0...40, fallback: 0.65)
+        starterHydration = bounded(starterHydration, 50...150, fallback: 100)
+        if !Flour.all.contains(where: { $0.id == flourID }) { flourID = "caputo-pizzeria" }
+        if blendFlourID == flourID || !Flour.all.contains(where: { $0.id == blendFlourID }) { blendFlourID = ""; blendPercent = 0 }
+    }
 }
 
 // Keep local data written by earlier app versions readable after adding recipe fields.
@@ -306,6 +327,20 @@ struct FermentationPlan: Codable, Equatable {
     var roomTemp: Double = 21
     var fridgeTemp: Double = 4
     var mixTemp: Double = 23
+
+    mutating func sanitize() {
+        func bounded(_ value: Double, _ range: ClosedRange<Double>, fallback: Double) -> Double {
+            guard value.isFinite else { return fallback }
+            return min(range.upperBound, max(range.lowerBound, value))
+        }
+        bulkMinutes = bounded(bulkMinutes, 0...600, fallback: 30)
+        ballRoomHours = bounded(ballRoomHours, 0...36, fallback: 3)
+        fridgeHours = bounded(fridgeHours, 0...168, fallback: 48)
+        finalHours = bounded(finalHours, 0...12, fallback: 2)
+        roomTemp = bounded(roomTemp, 10...35, fallback: 21)
+        fridgeTemp = bounded(fridgeTemp, -5...12, fallback: 4)
+        mixTemp = bounded(mixTemp, 10...40, fallback: 23)
+    }
 }
 
 struct DoughEvent: Identifiable, Codable, Equatable {
@@ -409,10 +444,7 @@ final class DoughStore: ObservableObject {
     private func load() {
         guard let data = try? Data(contentsOf: fileURL),
               let saved = try? JSONDecoder.pizzalab.decode(PersistedState.self, from: data) else { return }
-        recipe = saved.recipe
-        plan = saved.plan
-        events = saved.events
-        archives = saved.archives
+        apply(saved)
     }
 
     func archiveAndStartNewBatch() {
@@ -463,8 +495,10 @@ final class DoughStore: ObservableObject {
         guard let last = latestCoreEvent else {
             return .init(title: "Zapisz koniec wyrabiania", message: "Kliknij „Zrobione teraz” po wyrobieniu. Zapisz temperaturę ciasta i temperaturę w kuchni.", detail: "Od tej rzeczywistej godziny liczymy dalsze etapy.", nextStage: .mix, status: .ready)
         }
-        let elapsed = Date.now.timeIntervalSince(last.date) / 3600
-        let lastReading = events.sorted(by: { $0.date < $1.date }).last(where: { $0.doughTemp != nil || $0.appearance != .unknown })
+        let elapsed = max(0, Date.now.timeIntervalSince(last.date) / 3600)
+        let lastReading = events
+            .filter { $0.date >= last.date && $0.date <= .now && ($0.doughTemp != nil || $0.appearance != .unknown) }
+            .max(by: { $0.date < $1.date })
         let warmObservation = lastReading?.appearance == .growing || lastReading?.appearance == .soft || lastReading?.appearance == .bubbly
 
         switch last.stage {
@@ -473,7 +507,7 @@ final class DoughStore: ObservableObject {
             if left > 0.02 {
                 return .init(title: "Masa odpoczywa", message: "Zostaw ją przykrytą. Orientacyjnie zostało \(Int(ceil(left * 60))) min, ale możesz zapisać kolejny pomiar, gdy sprawdzisz ciasto.", detail: "Jeśli odpoczynek się wydłuży, nie cofaj godziny wyrobienia i nie dosypuj drożdży.", nextStage: .measurement, status: .waiting)
             }
-            let warm = lastReading?.doughTemp.map { $0 >= 26 } ?? false
+            let warm = thermalState(at: .now).doughTemp >= 26
             return .init(title: "Sprawdź masę przed kulkowaniem", message: "Jeśli jest rozluźniona i sprężysta, zakończ odpoczynek i zapisz ten moment. Jeśli nadal stawia opór, odczekaj 10–15 min i sprawdź ponownie.", detail: warm ? "Ciasto jest ciepłe; po kulkowaniu będzie pracować szybciej. Kontroluj wzrost częściej." : "Oceniaj rozciągliwość i napięcie, nie sam zegar.", nextStage: .bulkEnd, status: warm ? .caution : .ready)
         case .bulkEnd:
             let panStyle = recipe.style.isPanStyle
@@ -482,7 +516,10 @@ final class DoughStore: ObservableObject {
             let panStyle = recipe.style.isPanStyle
             return .init(title: panStyle ? "Ciasto jest w kuwecie lub blaszce" : "Kulki są w zamkniętej kuwecie", message: "Trzymaj ciasto przykryte poza lodówką. Wróć, gdy będziesz mogła je sprawdzić; zapisz temperaturę i wygląd.", detail: "W \(Int(plan.roomTemp))°C plan orientacyjny to około \(Int(plan.ballRoomHours)) h. Rzeczywisty wzrost ma pierwszeństwo przed zegarem.", nextStage: .ballRest, status: .waiting)
         case .ballRest:
-            let target = plan.ballRoomHours * pow(2, (plan.roomTemp - 21) / 10)
+            let roomReading = events
+                .filter { $0.date >= last.date && $0.date <= .now && $0.environmentTemp != nil }
+                .max(by: { $0.date < $1.date })?.environmentTemp ?? plan.roomTemp
+            let target = plan.ballRoomHours * pow(2, (roomReading - 21) / 10)
             if elapsed < target * 0.40, !warmObservation {
                 return .init(title: "Sprawdź ponownie za chwilę", message: "Ciasto może nadal odpoczywać przykryte poza lodówką. Zapisz pomiar, gdy zobaczysz wyraźny wzrost albo zmianę sprężystości.", detail: "Jeśli plan się opóźnia, zanotuj faktyczną godzinę. Nie zmieniaj poprzednich etapów.", nextStage: .measurement, status: .waiting)
             }
@@ -529,9 +566,9 @@ final class DoughStore: ObservableObject {
     }
 
     var forecastPoints: [FermentationPoint] {
-        guard let mix = mixEvent else { return stride(from: 0.0, through: projectedEndHour * 1.5, by: 1).map { FermentationPoint(hour: $0, index: 0, projected: true) } }
+        guard let mix = mixEvent else { return stride(from: 0.0, through: projectedEndHour * 1.5, by: 0.25).map { FermentationPoint(hour: $0, index: 0, projected: true) } }
         let total = max(24, max(projectedEndHour * 1.45, elapsedHours + 8))
-        return stride(from: 0.0, through: total, by: 1).map { hour in
+        return stride(from: 0.0, through: total, by: 0.25).map { hour in
             let date = mix.date.addingTimeInterval(hour * 3600)
             let actual = date <= .now
             let value = actual ? load(at: date, from: mix.date) : projectedLoad(at: date, from: mix.date)
@@ -545,14 +582,9 @@ final class DoughStore: ObservableObject {
         let lastAge = max(0, Date.now.timeIntervalSince(last.date) / 3600)
         var target = Date.now
         var predicted = currentLoad
-        let latestDoughTemp = events
-            .filter { $0.date <= .now && $0.doughTemp != nil }
-            .max(by: { $0.date < $1.date })?.doughTemp
-        let latestEnvironment = events
-            .filter { $0.date <= .now && $0.environmentTemp != nil }
-            .max(by: { $0.date < $1.date })?.environmentTemp
-        var doughTemp = latestDoughTemp ?? plan.roomTemp
-        var environment = latestEnvironment ?? (last.stage == .fridge ? plan.fridgeTemp : plan.roomTemp)
+        let thermal = thermalState(at: .now)
+        var doughTemp = thermal.doughTemp
+        var environment = thermal.environmentTemp
         var activeStage = last.stage
 
         // Durations begin from the actual logged stage; forecast starts now.
@@ -588,6 +620,27 @@ final class DoughStore: ObservableObject {
                 * recipe.fermentationActivityFactor
         }
         return predicted
+    }
+
+    private func thermalState(at date: Date) -> (doughTemp: Double, environmentTemp: Double, stage: DoughStage) {
+        guard let mix = mixEvent, date >= mix.date else { return (plan.mixTemp, plan.roomTemp, .mix) }
+        let readings = events
+            .filter { $0.date >= mix.date && $0.date <= date }
+            .sorted { $0.date < $1.date }
+        var cursor = mix.date
+        var dough = mix.doughTemp ?? plan.mixTemp
+        var environment = plan.roomTemp
+        var stage = DoughStage.mix
+        for event in readings where event.date >= cursor {
+            let hours = max(0, event.date.timeIntervalSince(cursor) / 3600)
+            dough = event.doughTemp ?? tempAt(dough, environment, hours, stage: stage)
+            cursor = event.date
+            if event.stage != .measurement { stage = event.stage }
+            environment = event.environmentTemp ?? (stage == .fridge ? plan.fridgeTemp : plan.roomTemp)
+        }
+        let remainingHours = max(0, date.timeIntervalSince(cursor) / 3600)
+        dough = tempAt(dough, environment, remainingHours, stage: stage)
+        return (dough, environment, stage)
     }
 
     private func load(at date: Date, from mixDate: Date) -> Double {
@@ -660,11 +713,23 @@ final class DoughStore: ObservableObject {
 
     func importBackup(_ data: Data) throws {
         let saved = try JSONDecoder.pizzalab.decode(PersistedState.self, from: data)
-        recipe = saved.recipe
-        plan = saved.plan
-        events = saved.events
-        archives = saved.archives
+        apply(saved)
         saveImmediately()
+    }
+
+    private func apply(_ saved: PersistedState) {
+        recipe = saved.recipe
+        recipe.sanitize()
+        plan = saved.plan
+        plan.sanitize()
+        events = saved.events.map { event in
+            var clean = event
+            if let value = clean.doughTemp, !value.isFinite || !(0...45).contains(value) { clean.doughTemp = nil }
+            if let value = clean.environmentTemp, !value.isFinite || !(-10...50).contains(value) { clean.environmentTemp = nil }
+            clean.note = String(clean.note.prefix(2000))
+            return clean
+        }
+        archives = saved.archives
     }
 
     func resetAllData() {
