@@ -49,12 +49,12 @@ struct SettingsView: View {
                             Label("\(store.archives.count) poprzednich partii", systemImage: "archivebox")
                                 .font(.system(size: 12, weight: .medium, design: .rounded))
                             Spacer()
-                            Text("TEN IPHONE").font(.system(size: 7, weight: .bold, design: .rounded)).tracking(1).foregroundStyle(Palette.basil)
+                            Text("TEN IPHONE").font(.system(size: 11, weight: .bold, design: .rounded)).tracking(1).foregroundStyle(Palette.basil)
                         }
                         .foregroundStyle(Palette.text)
                         if let last = store.archives.first {
                             Text("Ostatnia partia · \(last.savedAt.formatted(date: .abbreviated, time: .shortened)) · \(last.events.count) zapisanych etapów")
-                                .font(.system(size: 9, design: .rounded))
+                                .font(.system(size: 11, design: .rounded))
                                 .foregroundStyle(Palette.secondary)
                         }
                     }
@@ -66,13 +66,13 @@ struct SettingsView: View {
                             .font(.system(size: 22, weight: .regular, design: .serif))
                             .foregroundStyle(Palette.text)
                         Text("Asystent ciasta do pizzy · offline")
-                            .font(.system(size: 10, design: .rounded))
+                            .font(.system(size: 11, design: .rounded))
                             .foregroundStyle(Palette.secondary)
                         HStack(spacing: 6) {
-                            Image(systemName: "pencil.tip.crop.circle").foregroundStyle(Palette.gold)
-                            Text("Designed by RekinLudojad").foregroundStyle(Palette.dough)
+                            Text("DESIGNED BY").foregroundStyle(Palette.muted)
+                            Text("RekinLudojad").foregroundStyle(Palette.dough)
                         }
-                        .font(.system(size: 10, weight: .medium, design: .rounded))
+                        .font(.system(size: 11, weight: .semibold, design: .rounded))
                         .padding(.top, 4)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -89,12 +89,12 @@ struct SettingsView: View {
                     }
 
                     if let statusMessage {
-                        Text(statusMessage).font(.system(size: 10, design: .rounded)).foregroundStyle(Palette.gold)
+                        Text(statusMessage).font(.system(size: 11, design: .rounded)).foregroundStyle(Palette.gold)
                     }
                 }
                 .padding(20)
             }
-            .background(Palette.background)
+            .background(PaperBackground())
             .navigationTitle("Menu")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -151,10 +151,10 @@ struct SettingsRow: View {
                 .background(Palette.raised, in: RoundedRectangle(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.system(size: 13, weight: .semibold, design: .rounded)).foregroundStyle(Palette.text)
-                Text(detail).font(.system(size: 9, design: .rounded)).foregroundStyle(Palette.secondary)
+                Text(detail).font(.system(size: 11, design: .rounded)).foregroundStyle(Palette.secondary)
             }
             Spacer()
-            Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(Palette.muted)
+            Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.muted)
         }
         .padding(.vertical, 12)
         .contentShape(Rectangle())

@@ -24,3 +24,6 @@ Szczyt nie jest jedną uniwersalną godziną: model pokazuje szacowane okno oraz
 
 Aplikacja nie ma backendu, konta ani telemetrii. Eksport i przywracanie kopii są dostępne w menu.
 
+## Grafika
+
+Akwarela pizzy: Adobe Stock, asset 551887295 (ilustracja oznaczona jako niewygenerowana AI; licencja pozyskana do tej aplikacji). Tekstura papieru: Adobe Stock, asset 464389663 (licencja pozyskana do tej aplikacji). W ustawieniach aplikacji widnieje dyskretny podpis „Designed by RekinLudojad”.

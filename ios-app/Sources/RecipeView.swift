@@ -30,7 +30,7 @@ struct RecipeView: View {
                             Text("Przejdź do fermentacji")
                                 .font(.system(size: 16, weight: .semibold, design: .rounded))
                             Text(store.batchStarted ? "Wróć do aktywnego procesu" : "Otwórz dziennik i zacznij, gdy wyrobisz")
-                                .font(.system(size: 10, weight: .regular, design: .rounded))
+                                .font(.system(size: 11, weight: .regular, design: .rounded))
                                 .opacity(0.82)
                         }
                         Spacer()
@@ -46,9 +46,9 @@ struct RecipeView: View {
                 .padding(.top, 1)
 
                 HStack(spacing: 7) {
-                    Image(systemName: "lock.fill").font(.system(size: 9))
+                    Image(systemName: "lock.fill").font(.system(size: 11))
                     Text("Zapis lokalny · bez konta · działa w trybie offline")
-                        .font(.system(size: 10, weight: .medium, design: .rounded))
+                        .font(.system(size: 11, weight: .medium, design: .rounded))
                 }
                 .foregroundStyle(Palette.muted)
                 .frame(maxWidth: .infinity)
@@ -64,7 +64,7 @@ struct RecipeView: View {
             HStack {
                 Text("PUNKT STARTOWY").sectionEyebrow()
                 Spacer()
-                Text("zmienisz każdy parametr").font(.system(size: 9, design: .rounded)).foregroundStyle(Palette.muted)
+                Text("zmienisz każdy parametr").font(.system(size: 11, design: .rounded)).foregroundStyle(Palette.muted)
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 9) {
@@ -79,24 +79,19 @@ struct RecipeView: View {
                             store.save()
                         } label: {
                             VStack(alignment: .leading, spacing: 5) {
-                                Image(systemName: style.icon)
-                                    .font(.system(size: 16, weight: .regular))
-                                    .symbolRenderingMode(.hierarchical)
-                                    .foregroundStyle(selected ? Palette.tomatoPale : Palette.secondary)
+                                Text(style == .napoletana ? "01" : style == .sfincione ? "02" : "03")
+                                    .font(.system(size: 14, weight: .regular, design: .serif).italic())
+                                    .foregroundStyle(selected ? Palette.tomatoPale : Palette.muted)
                                 Text(style.title)
-                                    .font(.system(size: 12, weight: .semibold, design: .serif))
-                                    .foregroundStyle(Palette.text)
+                                    .font(.system(size: 14, weight: .semibold, design: .serif))
+                                    .foregroundStyle(selected ? Palette.text : Palette.secondary)
                                 Text(style.subtitle)
-                                    .font(.system(size: 8, weight: .medium, design: .rounded))
+                                    .font(.system(size: 11, weight: .medium, design: .rounded))
                                     .foregroundStyle(Palette.secondary)
                             }
                             .frame(width: 106, height: 74, alignment: .leading)
-                            .padding(.horizontal, 11)
-                            .background(selected ? Palette.tomato.opacity(0.16) : Palette.surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                                    .stroke(selected ? Palette.tomatoPale.opacity(0.72) : Palette.line.opacity(0.62), lineWidth: selected ? 1.1 : 0.7)
-                            }
+                            .padding(.horizontal, 12)
+                            .background(selected ? Palette.tomato.opacity(0.20) : .clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         }
                         .buttonStyle(.plain)
                     }
@@ -147,7 +142,7 @@ struct RecipeView: View {
                         .font(.system(size: 11, weight: .semibold, design: .rounded))
                         .foregroundStyle(Palette.text)
                     Text(flour.use)
-                        .font(.system(size: 10, design: .rounded))
+                        .font(.system(size: 11, design: .rounded))
                         .foregroundStyle(Palette.secondary)
                 }
             }
@@ -164,7 +159,7 @@ struct RecipeView: View {
                     .tint(Palette.dough)
                     NumericField(title: "UDZIAŁ DOMIESZKI", value: recipe.blendPercent, unit: "%", range: 0...100, step: 5)
                     Text("Procent liczony od całej mąki w recepturze. Pełne ziarno wprowadzaj stopniowo.")
-                        .font(.system(size: 10, design: .rounded))
+                        .font(.system(size: 11, design: .rounded))
                         .foregroundStyle(Palette.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -204,7 +199,7 @@ struct RecipeView: View {
                 NumericField(title: "HYDRACJA ZAKWASU", value: recipe.starterHydration, unit: "%", range: 50...150, step: 5)
             }
             Text(store.recipe.leaven.helper)
-                .font(.system(size: 10, design: .rounded))
+                .font(.system(size: 11, design: .rounded))
                 .foregroundStyle(Palette.secondary)
                 .lineSpacing(2)
         }
@@ -224,7 +219,7 @@ struct RecipeView: View {
                         NumericField(title: "CUKIER", value: recipe.sugar, unit: "%", range: 0...12, step: 0.1, precision: 1)
                     }
                     Text("Procenty piekarskie liczone od całej mąki. Przecinek dziesiętny jest obsługiwany.")
-                        .font(.system(size: 9, design: .rounded))
+                        .font(.system(size: 11, design: .rounded))
                         .foregroundStyle(Palette.muted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -234,10 +229,10 @@ struct RecipeView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Proporcje i dodatki").font(.system(size: 14, weight: .semibold, design: .rounded)).foregroundStyle(Palette.text)
                         Text("\(Int(store.recipe.hydration))% wody · \(store.recipe.salt, specifier: "%.1f")% soli")
-                            .font(.system(size: 10, design: .rounded)).foregroundStyle(Palette.secondary)
+                            .font(.system(size: 11, design: .rounded)).foregroundStyle(Palette.secondary)
                     }
                     Spacer()
-                    Text("EDYTUJ").font(.system(size: 8, weight: .bold, design: .rounded)).tracking(1).foregroundStyle(Palette.gold)
+                    Text("EDYTUJ").font(.system(size: 11, weight: .bold, design: .rounded)).tracking(1).foregroundStyle(Palette.gold)
                 }
             }
             .tint(Palette.gold)
@@ -274,16 +269,16 @@ struct CardHeading: View {
     var body: some View {
         HStack(alignment: .top, spacing: 11) {
             Text(number)
-                .font(.system(size: 12, weight: .medium, design: .serif).italic())
+                .font(.system(size: 15, weight: .regular, design: .serif).italic())
                 .foregroundStyle(Palette.gold)
-                .frame(width: 27, height: 27)
-                .overlay(Circle().stroke(Palette.gold.opacity(0.55), lineWidth: 0.8))
+                .frame(width: 25, alignment: .leading)
+                .padding(.top, 1)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.system(size: 17, weight: .regular, design: .serif))
+                    .font(.system(size: 19, weight: .regular, design: .serif))
                     .foregroundStyle(Palette.text)
                 Text(subtitle)
-                    .font(.system(size: 9, weight: .regular, design: .rounded))
+                    .font(.system(size: 12, weight: .regular, design: .rounded))
                     .foregroundStyle(Palette.secondary)
             }
             Spacer(minLength: 0)
@@ -302,8 +297,8 @@ struct NumericField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(.system(size: 8, weight: .bold, design: .rounded))
-                .tracking(1)
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .tracking(0.65)
                 .foregroundStyle(Palette.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -314,13 +309,13 @@ struct NumericField: View {
                     .foregroundStyle(Palette.text)
                     .accessibilityLabel(title)
                 Text(unit)
-                    .font(.system(size: 10, weight: .medium, design: .rounded))
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundStyle(Palette.muted)
             }
             .padding(.horizontal, 11)
             .frame(height: 44)
             .background(Palette.raised.opacity(0.82), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(Palette.line.opacity(0.65), lineWidth: 0.7))
+            .overlay(alignment: .bottom) { Rectangle().fill(Palette.line.opacity(0.55)).frame(height: 0.7).padding(.horizontal, 11) }
             .onChange(of: value) { _, newValue in
                 guard let range else { return }
                 let bounded = min(range.upperBound, max(range.lowerBound, newValue))
@@ -339,18 +334,18 @@ struct WholeNumberField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.system(size: 8, weight: .bold, design: .rounded)).tracking(1).foregroundStyle(Palette.secondary)
+            Text(title).font(.system(size: 11, weight: .bold, design: .rounded)).tracking(1).foregroundStyle(Palette.secondary)
             HStack(spacing: 4) {
                 TextField("1", value: $value, format: .number)
                     .font(.system(size: 22, weight: .regular, design: .serif))
                     .keyboardType(.numberPad)
                     .foregroundStyle(Palette.text)
-                Text(unit).font(.system(size: 10, weight: .medium, design: .rounded)).foregroundStyle(Palette.muted)
+                Text(unit).font(.system(size: 11, weight: .medium, design: .rounded)).foregroundStyle(Palette.muted)
             }
             .padding(.horizontal, 11)
             .frame(height: 44)
             .background(Palette.raised.opacity(0.82), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(Palette.line.opacity(0.65), lineWidth: 0.7))
+            .overlay(alignment: .bottom) { Rectangle().fill(Palette.line.opacity(0.55)).frame(height: 0.7).padding(.horizontal, 11) }
             .onChange(of: value) { _, newValue in value = min(range.upperBound, max(range.lowerBound, newValue)) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -366,18 +361,18 @@ struct IngredientRow: View {
         HStack(spacing: 9) {
             Circle().fill(colorFor(name)).frame(width: 6, height: 6)
             Text(name)
-                .font(.system(size: 11, weight: .medium, design: .rounded))
+                .font(.system(size: 14, weight: .medium, design: .rounded))
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
             if !note.isEmpty {
-                Text(note).font(.system(size: 8, design: .rounded)).foregroundStyle(Palette.muted).lineLimit(1)
+                Text(note).font(.system(size: 11, design: .rounded)).foregroundStyle(Palette.muted).lineLimit(1)
             }
             Spacer(minLength: 5)
             Text(grams, format: .number.precision(.fractionLength(precision)))
                 .font(.system(size: 15, weight: .medium, design: .serif))
                 .monospacedDigit()
                 .foregroundStyle(Palette.text)
-            Text("g").font(.system(size: 9, design: .rounded)).foregroundStyle(Palette.secondary)
+            Text("g").font(.system(size: 11, design: .rounded)).foregroundStyle(Palette.secondary)
         }
         .padding(.vertical, 9)
         .overlay(alignment: .bottom) { Rectangle().fill(Palette.line.opacity(0.45)).frame(height: 0.6) }

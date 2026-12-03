@@ -66,12 +66,12 @@ struct ProcessView: View {
             HStack(spacing: 7) {
                 Circle().fill(color(for: advice.status)).frame(width: 7, height: 7)
                 Text(label(for: advice.status))
-                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
                     .tracking(1.15)
                     .foregroundStyle(color(for: advice.status))
                 Spacer()
                 Text(store.fermentationStatus)
-                    .font(.system(size: 8, weight: .medium, design: .rounded))
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundStyle(Palette.secondary)
                     .multilineTextAlignment(.trailing)
             }
@@ -85,7 +85,7 @@ struct ProcessView: View {
             HStack(alignment: .top, spacing: 7) {
                 Image(systemName: "pencil.tip.crop.circle").foregroundStyle(Palette.gold)
                 Text(advice.detail)
-                    .font(.system(size: 10, weight: .medium, design: .rounded))
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundStyle(Palette.dough.opacity(0.9))
                     .lineSpacing(2)
             }
@@ -116,7 +116,7 @@ struct ProcessView: View {
                         Text(primaryActionTitle)
                             .font(.system(size: 13, weight: .bold, design: .rounded))
                         Text("zapisz godzinę i temperaturę")
-                            .font(.system(size: 8, weight: .medium, design: .rounded))
+                            .font(.system(size: 11, weight: .medium, design: .rounded))
                             .opacity(0.8)
                     }
                     Spacer(minLength: 0)
@@ -134,7 +134,7 @@ struct ProcessView: View {
                 VStack(spacing: 4) {
                     Image(systemName: "thermometer.medium")
                         .font(.system(size: 16, weight: .medium))
-                    Text("Pomiar").font(.system(size: 9, weight: .bold, design: .rounded))
+                    Text("Pomiar").font(.system(size: 11, weight: .bold, design: .rounded))
                 }
                 .foregroundStyle(Palette.dough)
                 .frame(width: 69, height: 55)
@@ -203,7 +203,7 @@ struct ProcessView: View {
                     .foregroundStyle(Palette.dough.opacity(0.52))
                     .annotation(position: .top, alignment: .trailing) {
                         Text("modelowany szczyt")
-                            .font(.system(size: 7, weight: .medium, design: .rounded))
+                            .font(.system(size: 11, weight: .medium, design: .rounded))
                             .foregroundStyle(Palette.dough.opacity(0.78))
                     }
                 if store.batchStarted {
@@ -238,22 +238,22 @@ struct ProcessView: View {
                 LegendDot(color: Palette.gold, title: "prognoza")
                 LegendDot(color: Palette.tomato, title: "po szczycie")
             }
-            .font(.system(size: 8, design: .rounded))
+            .font(.system(size: 11, design: .rounded))
 
             Text("Aktualizacja wskazówek · \(refreshDate.formatted(date: .omitted, time: .shortened))")
-                .font(.system(size: 8, design: .rounded))
+                .font(.system(size: 11, design: .rounded))
                 .foregroundStyle(Palette.muted)
 
             if let selectedHour {
                 let load = selectedHour <= store.elapsedHours ? store.currentLoadAt(hour: selectedHour) : store.projectedLoadAt(hour: selectedHour)
                 Text("Po \(Int(selectedHour)) h · \(Int(load / store.peakLoad * 100))% modelowanego szczytu · \(statusFor(load))")
-                    .font(.system(size: 10, weight: .medium, design: .rounded))
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundStyle(Palette.dough)
                     .padding(.top, 1)
                     .transition(.opacity)
             } else {
                 Text(store.batchStarted ? "Dotknij wykresu, aby sprawdzić tempo w wybranej godzinie." : "Po zapisaniu wyrobienia wykres zacznie pokazywać czas i prognozę.")
-                    .font(.system(size: 9, design: .rounded))
+                    .font(.system(size: 11, design: .rounded))
                     .foregroundStyle(Palette.secondary)
                     .padding(.top, 1)
             }
@@ -272,7 +272,7 @@ struct ProcessView: View {
                 Spacer()
                 if !store.events.isEmpty {
                     Button("Cofnij") { store.undoLastEvent() }
-                        .font(.system(size: 10, weight: .semibold, design: .rounded))
+                        .font(.system(size: 11, weight: .semibold, design: .rounded))
                         .foregroundStyle(Palette.gold)
                 }
             }
@@ -295,7 +295,7 @@ struct ProcessView: View {
             DisclosureGroup(isExpanded: $advancedPlanOpen) {
                 VStack(alignment: .leading, spacing: 13) {
                     Text("To orientacyjne czasy, które model wykorzystuje do prognozy. Zapisane faktyczne godziny zawsze mają pierwszeństwo.")
-                        .font(.system(size: 10, design: .rounded))
+                        .font(.system(size: 11, design: .rounded))
                         .foregroundStyle(Palette.secondary)
                     HStack(spacing: 10) {
                         NumericField(title: "ODPOCZYNEK MASY", value: $store.plan.bulkMinutes, unit: "min", range: 0...600, step: 10, precision: 0)
@@ -316,7 +316,7 @@ struct ProcessView: View {
                     Image(systemName: "slider.horizontal.3").foregroundStyle(Palette.gold)
                     Text("Plan i temperatury").font(.system(size: 13, weight: .semibold, design: .rounded)).foregroundStyle(Palette.text)
                     Spacer()
-                    Text("EDYTUJ").font(.system(size: 8, weight: .bold, design: .rounded)).tracking(1).foregroundStyle(Palette.secondary)
+                    Text("EDYTUJ").font(.system(size: 11, weight: .bold, design: .rounded)).tracking(1).foregroundStyle(Palette.secondary)
                 }
             }
             .tint(Palette.gold)
@@ -329,7 +329,7 @@ struct ProcessView: View {
         HStack(alignment: .top, spacing: 7) {
             Image(systemName: "info.circle").foregroundStyle(Palette.gold)
             Text("Model integruje temperaturę, czas, typ i dawkę zaczynu, hydrację, sól oraz cukier. Moc mąki i hydracja korygują szacowane okno odporności. To prognoza, nie pomiar wzrostu: oceniaj objętość, pęcherzyki, zapach i napięcie ciasta.")
-                .font(.system(size: 9, design: .rounded))
+                .font(.system(size: 11, design: .rounded))
                 .foregroundStyle(Palette.muted)
                 .lineSpacing(2)
         }
@@ -370,7 +370,7 @@ struct SummaryMetric: View {
     var value: String
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: 7, weight: .bold, design: .rounded)).tracking(0.9).foregroundStyle(Palette.muted)
+            Text(title).font(.system(size: 11, weight: .bold, design: .rounded)).tracking(0.9).foregroundStyle(Palette.muted)
             Text(value).font(.system(size: 12, weight: .medium, design: .serif)).foregroundStyle(Palette.text).lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -410,7 +410,7 @@ struct EventRow: View {
                     if event.appearance != .unknown { Text(event.appearance.title.lowercased()) }
                     if !event.note.isEmpty { Text(event.note) }
                 }
-                .font(.system(size: 9, design: .rounded))
+                .font(.system(size: 11, design: .rounded))
                 .foregroundStyle(Palette.secondary)
                 .lineLimit(3)
             }

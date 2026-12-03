@@ -13,20 +13,21 @@ struct MainTabView: View {
     var body: some View {
         TabView(selection: $selected) {
             RecipeView()
-                .tabItem { Label("Ciasto", systemImage: "circle.grid.2x2") }
+                .tabItem { Text("Ciasto") }
                 .tag(AppTab.dough)
             ProcessView()
-                .tabItem { Label("Proces", systemImage: "chart.xyaxis.line") }
+                .tabItem { Text("Proces") }
                 .tag(AppTab.process)
             KnowledgeView()
-                .tabItem { Label("Nauka", systemImage: "book.closed") }
+                .tabItem { Text("Nauka") }
                 .tag(AppTab.learn)
             FlourAtlasView()
-                .tabItem { Label("Mąki", systemImage: "leaf") }
+                .tabItem { Text("Mąki") }
                 .tag(AppTab.flour)
         }
         .toolbarBackground(Palette.surface, for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)
+        .tint(Palette.tomatoPale)
         .onChange(of: scenePhase) { _, phase in
             if phase == .inactive || phase == .background { store.saveImmediately() }
         }
@@ -71,18 +72,16 @@ struct ScreenShell<Content: View>: View {
                     Button("O aplikacji", systemImage: "info.circle") { showingSettings = true }
                 } label: {
                     Image(systemName: "ellipsis")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(Palette.text)
-                        .frame(width: 38, height: 38)
-                        .background(Palette.surface, in: Circle())
-                        .overlay(Circle().stroke(Palette.line, lineWidth: 0.7))
+                        .font(.system(size: 18, weight: .medium))
+                        .foregroundStyle(Palette.secondary)
+                        .frame(width: 34, height: 34)
                 }
                 .accessibilityLabel("Menu aplikacji")
             }
             .padding(.horizontal, 20)
             .padding(.top, 7)
             .padding(.bottom, 5)
-            .background(Palette.background)
+            .background(PaperBackground())
 
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 17) {
@@ -94,9 +93,9 @@ struct ScreenShell<Content: View>: View {
                 .frame(maxWidth: 680, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
-            .background(Palette.background)
+            .background(PaperBackground())
         }
-        .background(Palette.background.ignoresSafeArea())
+        .background(PaperBackground())
         .sheet(isPresented: $showingSettings) {
             SettingsView().environmentObject(store)
         }

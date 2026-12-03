@@ -76,7 +76,7 @@ struct KnowledgeView: View {
                     HStack(spacing: 7) {
                         ForEach(categories, id: \.self) { category in
                             Button(category) { selectedCategory = category }
-                                .font(.system(size: 9, weight: .semibold, design: .rounded))
+                                .font(.system(size: 11, weight: .semibold, design: .rounded))
                                 .foregroundStyle(selectedCategory == category ? Palette.background : Palette.secondary)
                                 .padding(.horizontal, 11)
                                 .frame(height: 30)
@@ -106,7 +106,7 @@ struct KnowledgeView: View {
                     Text("RekinLudojad")
                         .foregroundStyle(Palette.dough)
                 }
-                .font(.system(size: 9, weight: .medium, design: .rounded))
+                .font(.system(size: 11, weight: .medium, design: .rounded))
                 .padding(.horizontal, 3)
                 .padding(.top, 3)
             }
@@ -116,7 +116,7 @@ struct KnowledgeView: View {
     private var featuredNote: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("SICILIA · PALERMO").font(.system(size: 9, weight: .bold, design: .rounded)).tracking(1.3).foregroundStyle(Palette.gold)
+                Text("SICILIA · PALERMO").font(.system(size: 11, weight: .bold, design: .rounded)).tracking(1.3).foregroundStyle(Palette.gold)
                 Spacer()
                 Image(systemName: "scribble.variable").font(.system(size: 17)).foregroundStyle(Palette.tomatoPale)
             }
@@ -124,7 +124,7 @@ struct KnowledgeView: View {
                 .font(.system(size: 25, weight: .regular, design: .serif))
                 .foregroundStyle(Palette.text)
             Text("Sfincione palermitano wyrasta wysoko na blasze. Miękki, gąbczasty miękisz i cebulowo-pomidorowy wierzch mają własną tradycję.")
-                .font(.system(size: 10, design: .rounded))
+                .font(.system(size: 11, design: .rounded))
                 .foregroundStyle(Palette.secondary)
                 .lineSpacing(2)
             HStack(spacing: 7) {
@@ -132,7 +132,7 @@ struct KnowledgeView: View {
                 Text("·")
                 Text("Ciasto na blachę")
             }
-            .font(.system(size: 8, weight: .semibold, design: .rounded))
+            .font(.system(size: 11, weight: .semibold, design: .rounded))
             .foregroundStyle(Palette.dough)
             .padding(.top, 2)
         }
@@ -159,26 +159,26 @@ struct KnowledgeRow: View {
             } label: {
                 HStack(alignment: .top, spacing: 10) {
                     Text(String(note.id.prefix(2)).uppercased())
-                        .font(.system(size: 9, weight: .medium, design: .serif))
+                        .font(.system(size: 11, weight: .medium, design: .serif))
                         .foregroundStyle(Palette.gold)
                         .frame(width: 24, height: 24)
                         .overlay(Circle().stroke(Palette.gold.opacity(0.38), lineWidth: 0.7))
                     VStack(alignment: .leading, spacing: 4) {
                         Text(note.category)
-                            .font(.system(size: 7, weight: .bold, design: .rounded))
+                            .font(.system(size: 11, weight: .bold, design: .rounded))
                             .tracking(1.2)
                             .foregroundStyle(Palette.muted)
                         Text(note.title)
                             .font(.system(size: 15, weight: .regular, design: .serif))
                             .foregroundStyle(Palette.text)
                         Text(note.summary)
-                            .font(.system(size: 9, design: .rounded))
+                            .font(.system(size: 11, design: .rounded))
                             .foregroundStyle(Palette.secondary)
                             .multilineTextAlignment(.leading)
                     }
                     Spacer(minLength: 3)
                     Image(systemName: expanded ? "minus" : "plus")
-                        .font(.system(size: 10, weight: .medium))
+                        .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(Palette.gold)
                         .padding(.top, 8)
                 }
@@ -190,18 +190,18 @@ struct KnowledgeRow: View {
             if expanded {
                 VStack(alignment: .leading, spacing: 9) {
                     Text(note.detail)
-                        .font(.system(size: 10, design: .rounded))
+                        .font(.system(size: 11, design: .rounded))
                         .foregroundStyle(Palette.secondary)
                         .lineSpacing(2)
                     HStack(alignment: .top, spacing: 6) {
                         Image(systemName: "lightbulb").foregroundStyle(Palette.gold)
                         Text(note.tip).foregroundStyle(Palette.dough)
                     }
-                    .font(.system(size: 9, weight: .medium, design: .rounded))
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
                     if let sourceTitle = note.sourceTitle, let sourceURL = note.sourceURL {
                         Link(destination: sourceURL) {
                             Label(sourceTitle, systemImage: "arrow.up.right")
-                                .font(.system(size: 8, weight: .semibold, design: .rounded))
+                                .font(.system(size: 11, weight: .semibold, design: .rounded))
                                 .foregroundStyle(Palette.chalkBlue)
                         }
                     }
@@ -279,7 +279,7 @@ struct FlourAtlasView: View {
                     HStack(spacing: 6) {
                         ForEach(countries, id: \.self) { item in
                             Button(item) { country = item }
-                                .font(.system(size: 8, weight: .semibold, design: .rounded))
+                                .font(.system(size: 11, weight: .semibold, design: .rounded))
                                 .foregroundStyle(item == country ? Palette.background : Palette.secondary)
                                 .padding(.horizontal, 10)
                                 .frame(height: 29)
@@ -292,7 +292,7 @@ struct FlourAtlasView: View {
                     Text("\(filtered.count) MĄK").sectionEyebrow()
                     Spacer()
                     Text("SIŁA · KRAJ · PRZEZNACZENIE")
-                        .font(.system(size: 7, weight: .bold, design: .rounded))
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
                         .tracking(1)
                         .foregroundStyle(Palette.muted)
                 }
@@ -306,7 +306,7 @@ struct FlourAtlasView: View {
                 .overlay(RoundedRectangle(cornerRadius: 15).stroke(Palette.line.opacity(0.62), lineWidth: 0.7))
 
                 Text("Dane orientacyjne. Sprawdź aktualną kartę producenta i opakowanie konkretnej partii; siła mąki nie wyznacza samodzielnie fermentacji.")
-                    .font(.system(size: 9, design: .rounded))
+                    .font(.system(size: 11, design: .rounded))
                     .foregroundStyle(Palette.muted)
                     .padding(.horizontal, 3)
             }
@@ -344,17 +344,17 @@ struct FlourRow: View {
                     .background(Palette.raised, in: RoundedRectangle(cornerRadius: 11))
                     VStack(alignment: .leading, spacing: 3) {
                         Text(flour.name).font(.system(size: 14, weight: .regular, design: .serif)).foregroundStyle(Palette.text)
-                        Text("\(flour.mill) · \(flour.country)").font(.system(size: 8, weight: .medium, design: .rounded)).foregroundStyle(Palette.secondary)
+                        Text("\(flour.mill) · \(flour.country)").font(.system(size: 11, weight: .medium, design: .rounded)).foregroundStyle(Palette.secondary)
                     }
                     Spacer(minLength: 2)
                     if let range = flour.strength {
                         Text("W \(range.lowerBound)–\(range.upperBound)")
-                            .font(.system(size: 8, weight: .semibold, design: .rounded))
+                            .font(.system(size: 11, weight: .semibold, design: .rounded))
                             .foregroundStyle(accent)
                             .multilineTextAlignment(.trailing)
                     }
                     Image(systemName: expanded ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 8, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Palette.muted)
                         .padding(.leading, 1)
                 }
@@ -364,7 +364,7 @@ struct FlourRow: View {
             .buttonStyle(.plain)
             if expanded {
                 Text(flour.use)
-                    .font(.system(size: 10, design: .rounded))
+                    .font(.system(size: 11, design: .rounded))
                     .foregroundStyle(Palette.secondary)
                     .padding(.leading, 48)
                     .padding(.bottom, 12)
