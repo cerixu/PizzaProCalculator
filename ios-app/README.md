@@ -12,7 +12,7 @@ IPA można zbudować lokalnie na Macu z Xcode 26 lub nowszym oraz XcodeGen:
 
 Wynikiem jest build/PizzaLab-unsigned.ipa. IPA jest niepodpisana i nie wymaga certyfikatu w procesie budowania. Podpiszesz ją później w Signulous przed instalacją na iPhonie.
 
-Repo ma workflow GitHub Actions budujący aplikację na macOS 26 z Xcode. Ręczne uruchomienie lub push zmian tworzy artefakt `PizzaLab-unsigned-IPA`, dostępny przez 30 dni. Opublikowanie wydania GitHub uruchomi build i dołączy IPA do wydania, skąd testerzy mogą ją pobrać i podpisać przez Signulous.
+Repo ma workflow GitHub Actions budujący aplikację na macOS 26 z Xcode. Push zmian do gałęzi testowej tworzy artefakt `PizzaLab-unsigned-IPA` i aktualizuje publiczne prerelease z tym samym linkiem do IPA. Możesz otworzyć wydanie w Safari na iPhonie, pobrać plik i zaimportować go do Signulous.
 
 ## Model fermentacji
 
