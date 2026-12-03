@@ -90,6 +90,11 @@ struct ProcessView: View {
                     .tracking(1.15)
                     .foregroundStyle(color(for: advice.status))
                 Spacer()
+                Image(systemName: symbol(for: advice.status))
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(color(for: advice.status))
+                    .frame(width: 34, height: 34)
+                    .background(color(for: advice.status).opacity(0.13), in: Circle())
                 Text(store.fermentationStatus)
                     .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundStyle(Palette.secondary)
@@ -113,11 +118,26 @@ struct ProcessView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(color(for: advice.status).opacity(0.11), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background {
+            ZStack(alignment: .trailing) {
+                RoundedRectangle(cornerRadius: Palette.corner, style: .continuous)
+                    .fill(LinearGradient(
+                        colors: [color(for: advice.status).opacity(0.18), Palette.surface.opacity(0.96)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ))
+                Circle()
+                    .fill(color(for: advice.status).opacity(0.09))
+                    .frame(width: 118, height: 118)
+                    .blur(radius: 20)
+                    .offset(x: 24, y: -16)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Palette.corner, style: .continuous))
         .overlay(alignment: .leading) {
             RoundedRectangle(cornerRadius: 2).fill(color(for: advice.status)).frame(width: 3).padding(.vertical, 14)
         }
-        .shadow(color: color(for: advice.status).opacity(0.08), radius: 16, y: 7)
+        .shadow(color: color(for: advice.status).opacity(0.10), radius: 16, y: 7)
     }
 
     private var actionButtons: some View {
@@ -246,6 +266,17 @@ struct ProcessView: View {
                     .foregroundStyle(point.projected ? Palette.gold : Palette.basil)
                     .interpolationMethod(.catmullRom)
                 }
+                if let mix = store.mixEvent {
+                    ForEach(store.events.filter { $0.date >= mix.date && $0.date <= .now }) { event in
+                        let hour = max(0, event.date.timeIntervalSince(mix.date) / 3600)
+                        PointMark(
+                            x: .value("Etap zapisany", hour),
+                            y: .value("Fermentacja przy etapie", min(22, store.currentLoadAt(hour: hour)))
+                        )
+                        .symbolSize(event.stage == .measurement ? 28 : 48)
+                        .foregroundStyle(event.stage == .measurement ? Palette.gold : Palette.basil)
+                    }
+                }
                 RuleMark(y: .value("Szczyt modelu", store.peakLoad))
                     .lineStyle(StrokeStyle(lineWidth: 0.8, dash: [3, 4]))
                     .foregroundStyle(Palette.dough.opacity(0.52))
@@ -335,11 +366,8 @@ struct ProcessView: View {
 
             if let selectedHour {
                 let load = selectedHour <= store.elapsedHours ? store.currentLoadAt(hour: selectedHour) : store.projectedLoadAt(hour: selectedHour)
-                Text("Po \(durationLabel(selectedHour)) · \(Int(load / store.peakLoad * 100))% modelowanego szczytu · \(statusFor(load))")
-                    .font(.system(size: 11, weight: .medium, design: .rounded))
-                    .foregroundStyle(Palette.dough)
-                    .padding(.top, 1)
-                    .transition(.opacity)
+                selectedPointCard(hour: selectedHour, load: load)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
             } else {
                 Text(store.batchStarted ? "Dotknij wykresu, aby sprawdzić tempo w wybranej godzinie." : "Po zapisaniu wyrobienia wykres zacznie pokazywać czas i prognozę.")
                     .font(.system(size: 11, design: .rounded))
@@ -478,6 +506,116 @@ struct ProcessView: View {
         if wholeHours == 0 { return "\(minutes) min" }
         if minutes == 0 { return "\(wholeHours) h" }
         return "\(wholeHours) h \(minutes) min"
+    }
+
+    private func selectedPointCard(hour: Double, load: Double) -> some View {
+        let nearest = nearestEvent(to: hour)
+        let pointColor = selectedColor(for: load)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: nearest == nil ? "chart.xyaxis.line" : "point.topleft.down.curvedto.point.bottomright.up")
+                    .foregroundStyle(pointColor)
+                Text("PUNKT NA WYKRESIE").sectionEyebrow()
+                Spacer()
+                Button {
+                    withAnimation(.easeOut(duration: 0.18)) { selectedHour = nil }
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 17))
+                        .foregroundStyle(Palette.muted)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Zamknij szczegóły punktu")
+            }
+
+            HStack(alignment: .firstTextBaseline) {
+                Text("Po \(durationLabel(hour))")
+                    .font(.system(size: 20, weight: .regular, design: .serif))
+                    .foregroundStyle(Palette.text)
+                Spacer()
+                Text("\(Int(load / store.peakLoad * 100))% SZCZYTU")
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .tracking(0.6)
+                    .foregroundStyle(pointColor)
+            }
+
+            ProgressView(value: min(1.5, max(0, load / store.peakLoad)), total: 1.5)
+                .tint(pointColor)
+                .accessibilityLabel("Modelowany postęp fermentacji")
+
+            HStack(alignment: .center, spacing: 8) {
+                Text(statusFor(load).capitalized)
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(pointColor)
+                Spacer(minLength: 4)
+                if let nearest {
+                    Button {
+                        editingEvent = nearest
+                        eventStage = nearest.stage
+                        showingEvent = true
+                    } label: {
+                        Label("Edytuj zapis", systemImage: "pencil")
+                            .font(.system(size: 11, weight: .semibold, design: .rounded))
+                            .foregroundStyle(Palette.dough)
+                            .padding(.horizontal, 11)
+                            .frame(minHeight: 36)
+                            .background(Palette.surface, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Text("Prognoza · brak zapisu w pobliżu")
+                        .font(.system(size: 10, weight: .medium, design: .rounded))
+                        .foregroundStyle(Palette.muted)
+                        .lineLimit(1)
+                }
+            }
+
+            if let nearest {
+                HStack(spacing: 6) {
+                    Text(nearest.stage.short(for: store.recipe.style))
+                        .foregroundStyle(Palette.secondary)
+                    Text("· \(nearest.date.formatted(date: .omitted, time: .shortened))")
+                        .foregroundStyle(Palette.muted)
+                    if let temperature = nearest.doughTemp {
+                        Text("· ciasto \(temperature.formatted(.number.precision(.fractionLength(1))))°C")
+                            .foregroundStyle(Palette.muted)
+                    }
+                }
+                .font(.system(size: 10, weight: .medium, design: .rounded))
+                .lineLimit(1)
+            }
+        }
+        .padding(13)
+        .background(Palette.raised.opacity(0.92), in: RoundedRectangle(cornerRadius: Palette.corner, style: .continuous))
+        .overlay(alignment: .leading) {
+            RoundedRectangle(cornerRadius: 2).fill(pointColor).frame(width: 3).padding(.vertical, 12)
+        }
+        .transition(.opacity.combined(with: .move(edge: .top)))
+    }
+
+    private func nearestEvent(to hour: Double) -> DoughEvent? {
+        guard let mix = store.mixEvent else { return nil }
+        let target = mix.date.addingTimeInterval(hour * 3600)
+        guard let event = store.events
+            .filter({ $0.date >= mix.date })
+            .min(by: { abs($0.date.timeIntervalSince(target)) < abs($1.date.timeIntervalSince(target)) }),
+              abs(event.date.timeIntervalSince(target)) <= 45 * 60 else { return nil }
+        return event
+    }
+
+    private func selectedColor(for load: Double) -> Color {
+        if load > store.riskLoad { return Palette.tomatoPale }
+        if load > store.peakLoad * 0.78 { return Palette.gold }
+        return Palette.basil
+    }
+
+    private func symbol(for status: ProcessAdvice.Status) -> String {
+        switch status {
+        case .waiting: "hourglass"
+        case .ready: "arrow.right.circle.fill"
+        case .caution: "eye.fill"
+        case .risk: "exclamationmark.triangle.fill"
+        }
     }
 }
 
