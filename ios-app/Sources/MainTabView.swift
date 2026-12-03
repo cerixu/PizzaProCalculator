@@ -16,7 +16,7 @@ struct MainTabView: View {
                 .tabItem { Text("Ciasto") }
                 .tag(AppTab.dough)
             ProcessView()
-                .tabItem { Text("Proces") }
+                .tabItem { Text("Fermentacja") }
                 .tag(AppTab.process)
             KnowledgeView()
                 .tabItem { Text("Nauka") }

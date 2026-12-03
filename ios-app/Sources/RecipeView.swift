@@ -64,22 +64,17 @@ struct RecipeView: View {
             HStack {
                 Text("PUNKT STARTOWY").sectionEyebrow()
                 Spacer()
-                Text("zmienisz każdy parametr").font(.system(size: 11, design: .rounded)).foregroundStyle(Palette.muted)
+                Text("wartości możesz zmienić").font(.system(size: 11, design: .rounded)).foregroundStyle(Palette.muted)
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 9) {
                     ForEach(PizzaStyle.allCases) { style in
                         let selected = store.recipe.style == style
                         Button {
-                            store.recipe.style = style
-                            store.recipe.hydration = style.hydration
-                            store.recipe.salt = style.salt
-                            store.recipe.oil = style.oil
-                            store.recipe.sugar = 0
-                            store.save()
+                            apply(style)
                         } label: {
                             VStack(alignment: .leading, spacing: 5) {
-                                Text(style == .napoletana ? "01" : style == .sfincione ? "02" : "03")
+                                Text(String((PizzaStyle.allCases.firstIndex(of: style) ?? 0) + 1))
                                     .font(.system(size: 14, weight: .regular, design: .serif).italic())
                                     .foregroundStyle(selected ? Palette.tomatoPale : Palette.muted)
                                 Text(style.title)
@@ -97,15 +92,48 @@ struct RecipeView: View {
                     }
                 }
             }
+            Text("Szablon ustawia mąkę bazową, hydrację, sól, oliwę i przykładowe czasy. Liczba kulek albo blach zmienia się bez zmiany całej masy. Zaczyn, dawka i temperatury zostają Twoje.")
+                .font(.system(size: 11, design: .rounded))
+                .foregroundStyle(Palette.secondary)
+                .lineSpacing(2)
         }
+    }
+
+    private func apply(_ style: PizzaStyle) {
+        let previousPanStyle = store.recipe.style.isPanStyle
+        let newPanStyle = style.isPanStyle
+        let totalWeight = store.recipe.totalWeight
+        store.recipe.style = style
+        if !previousPanStyle && newPanStyle {
+            store.recipe.count = 1
+            store.recipe.ballWeight = totalWeight
+        } else if previousPanStyle && !newPanStyle {
+            store.recipe.count = 4
+            store.recipe.ballWeight = totalWeight / 4
+        }
+        store.recipe.flourID = style.flourID
+        store.recipe.blendFlourID = ""
+        store.recipe.blendPercent = 0
+        store.recipe.hydration = style.hydration
+        store.recipe.salt = style.salt
+        store.recipe.oil = style.oil
+        store.recipe.sugar = 0
+
+        let fermentation = style.defaultFermentation
+        store.plan.bulkMinutes = fermentation.bulkMinutes
+        store.plan.ballRoomHours = fermentation.roomHours
+        store.plan.fridgeHours = fermentation.fridgeHours
+        store.plan.finalHours = fermentation.finalHours
+        store.save()
     }
 
     private var sizeCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            CardHeading(number: "01", title: "Ile kulek?", subtitle: "Ustaw wielkość partii")
+            let panStyle = store.recipe.style.isPanStyle
+            CardHeading(number: "01", title: panStyle ? "Ile blach?" : "Ile kulek?", subtitle: "Ustaw wielkość partii")
             HStack(spacing: 12) {
-                WholeNumberField(title: "LICZBA", value: recipe.count, unit: "szt.", range: 1...200)
-                NumericField(title: "WAGA KULKI", value: recipe.ballWeight, unit: "g", range: 80...2000, step: 10)
+                WholeNumberField(title: panStyle ? "LICZBA BLACH" : "LICZBA KULEK", value: recipe.count, unit: panStyle ? "bl." : "szt.", range: 1...200)
+                NumericField(title: panStyle ? "MASA NA BLACHĘ" : "WAGA KULKI", value: recipe.ballWeight, unit: "g", range: 80...5000, step: 10)
             }
             HStack(alignment: .lastTextBaseline) {
                 Text("CAŁY NASTAW").sectionEyebrow()

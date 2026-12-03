@@ -62,6 +62,12 @@ enum PizzaStyle: String, CaseIterable, Identifiable, Codable {
         case .siciliana: "Sycylia · nadziewana"
         }
     }
+    var flourID: String {
+        switch self {
+        case .napoletana, .romana: "caputo-pizzeria"
+        case .sfincione, .teglia, .pala, .siciliana: "caputo-saccorosso"
+        }
+    }
     var hydration: Double {
         switch self {
         case .napoletana: 62
@@ -80,6 +86,17 @@ enum PizzaStyle: String, CaseIterable, Identifiable, Codable {
         case .pala: 1
         }
     }
+    var defaultFermentation: (bulkMinutes: Double, roomHours: Double, fridgeHours: Double, finalHours: Double) {
+        switch self {
+        case .napoletana: (30, 3, 48, 2)
+        case .sfincione: (60, 2, 18, 2)
+        case .romana: (30, 2, 24, 1.5)
+        case .teglia: (30, 0, 24, 3)
+        case .pala: (30, 2, 24, 2)
+        case .siciliana: (45, 3, 24, 2)
+        }
+    }
+    var isPanStyle: Bool { self == .sfincione || self == .teglia }
     var icon: String {
         switch self {
         case .napoletana: "circle.dotted"
@@ -134,7 +151,7 @@ enum DoughStage: String, CaseIterable, Identifiable, Codable {
         case .mix: "Wyrobienie zakończone"
         case .bulkEnd: "Odpoczynek masy zakończony"
         case .ball: "Kulkowanie"
-        case .ballRest: "Kulki zostawione na blacie"
+        case .ballRest: "Kulki w kuwecie poza lodówką"
         case .fridge: "Włożenie kulek do lodówki"
         case .takeout: "Wyjęcie kulek z lodówki"
         case .bake: "Wypiek"
@@ -146,11 +163,29 @@ enum DoughStage: String, CaseIterable, Identifiable, Codable {
         case .mix: "Wyrobienie"
         case .bulkEnd: "Koniec odpoczynku masy"
         case .ball: "Kulkowanie"
-        case .ballRest: "Kulki na blacie"
+        case .ballRest: "Kulki w kuwecie · poza lodówką"
         case .fridge: "Do lodówki"
         case .takeout: "Wyjęcie z lodówki"
         case .bake: "Wypiek"
         case .measurement: "Pomiar"
+        }
+    }
+    func title(for style: PizzaStyle) -> String {
+        switch (self, style.isPanStyle) {
+        case (.ball, true): "Przełożenie ciasta do blachy"
+        case (.ballRest, true): "Ciasto w kuwecie / blaszce poza lodówką"
+        case (.fridge, true): "Włożenie ciasta do lodówki"
+        case (.takeout, true): "Wyjęcie ciasta z lodówki"
+        default: title
+        }
+    }
+    func short(for style: PizzaStyle) -> String {
+        switch (self, style.isPanStyle) {
+        case (.ball, true): "Przełożenie do blachy"
+        case (.ballRest, true): "Ciasto poza lodówką"
+        case (.fridge, true): "Do lodówki"
+        case (.takeout, true): "Wyjęcie z lodówki"
+        default: short
         }
     }
 }
@@ -362,12 +397,19 @@ final class DoughStore: ObservableObject {
     }
 
     func addEvent(stage: DoughStage, date: Date = .now, doughTemp: Double?, environmentTemp: Double?, appearance: DoughAppearance, note: String) {
-        let contextStage = stage == .measurement ? (latestCoreEvent?.stage ?? stage) : stage
         let event = DoughEvent(stage: stage, date: date, doughTemp: doughTemp, environmentTemp: environmentTemp, appearance: appearance, note: note.trimmingCharacters(in: .whitespacesAndNewlines))
         events.append(event)
-        if stage == .mix, let doughTemp { plan.mixTemp = doughTemp }
-        if contextStage == .fridge, let environmentTemp { plan.fridgeTemp = environmentTemp }
-        if contextStage != .fridge, let environmentTemp { plan.roomTemp = environmentTemp }
+        saveImmediately()
+    }
+
+    func updateEvent(_ event: DoughEvent) {
+        guard let index = events.firstIndex(where: { $0.id == event.id }) else { return }
+        events[index] = event
+        saveImmediately()
+    }
+
+    func deleteEvent(id: UUID) {
+        events.removeAll { $0.id == id }
         saveImmediately()
     }
 
@@ -404,34 +446,39 @@ final class DoughStore: ObservableObject {
                 return .init(title: "Masa odpoczywa", message: "Zostaw ją przykrytą. Orientacyjnie zostało \(Int(ceil(left * 60))) min, ale możesz zapisać kolejny pomiar, gdy sprawdzisz ciasto.", detail: "Jeśli odpoczynek się wydłuży, nie cofaj godziny wyrobienia i nie dosypuj drożdży.", nextStage: .measurement, status: .waiting)
             }
             let warm = lastReading?.doughTemp.map { $0 >= 26 } ?? false
-            return .init(title: "Sprawdź masę przed kulkowaniem", message: "Jeśli jest rozluźniona i sprężysta, podziel ją na porcje. Jeśli nadal stawia opór, odczekaj 10–15 min i sprawdź ponownie.", detail: warm ? "Ciasto jest ciepłe; po kulkowaniu będzie pracować szybciej. Kontroluj wzrost częściej." : "Oceniaj rozciągliwość i napięcie, nie sam zegar.", nextStage: .ball, status: warm ? .caution : .ready)
+            return .init(title: "Sprawdź masę przed kulkowaniem", message: "Jeśli jest rozluźniona i sprężysta, zakończ odpoczynek i zapisz ten moment. Jeśli nadal stawia opór, odczekaj 10–15 min i sprawdź ponownie.", detail: warm ? "Ciasto jest ciepłe; po kulkowaniu będzie pracować szybciej. Kontroluj wzrost częściej." : "Oceniaj rozciągliwość i napięcie, nie sam zegar.", nextStage: .bulkEnd, status: warm ? .caution : .ready)
         case .bulkEnd:
-            return .init(title: "Podziel i zaokrąglij", message: "Zapisz temperaturę masy i wygląd kulek. Nie dosypuj odruchowo dużo mąki, jeśli ciasto się klei.", detail: "Po kulkowaniu szczelnie przykryj pojemnik.", nextStage: .ball, status: .ready)
+            let panStyle = recipe.style.isPanStyle
+            return .init(title: panStyle ? "Przygotuj blachę" : "Podziel i zaokrąglij", message: panStyle ? "Przenieś ciasto do naoliwionej kuwety lub blachy. Nie musisz formować kulek do pizzy z blachy." : "Podziel masę i zaokrąglij porcje. Zapisz temperaturę oraz to, czy ciasto trzyma kształt.", detail: panStyle ? "Przykryj pojemnik. Możesz dać ciastu odpocząć poza lodówką albo schłodzić je wcześniej." : "Po kulkowaniu kulki leżą przykryte w kuwecie, nie luzem na blacie.", nextStage: .ball, status: .ready)
         case .ball:
-            return .init(title: "Kulki odpoczywają na blacie", message: "Zostaw je przykryte. Nie musisz z góry znać godziny lodówki — wróć i zapisz temperaturę oraz wzrost.", detail: "W \(Int(plan.roomTemp))°C planowany czas to około \(Int(plan.ballRoomHours)) h, ale wzrost może skrócić ten etap.", nextStage: .ballRest, status: .waiting)
+            let panStyle = recipe.style.isPanStyle
+            return .init(title: panStyle ? "Ciasto jest w kuwecie lub blaszce" : "Kulki są w zamkniętej kuwecie", message: "Trzymaj ciasto przykryte poza lodówką. Wróć, gdy będziesz mogła je sprawdzić; zapisz temperaturę i wygląd.", detail: "W \(Int(plan.roomTemp))°C plan orientacyjny to około \(Int(plan.ballRoomHours)) h. Rzeczywisty wzrost ma pierwszeństwo przed zegarem.", nextStage: .ballRest, status: .waiting)
         case .ballRest:
             let target = plan.ballRoomHours * pow(2, (plan.roomTemp - 21) / 10)
             if elapsed < target * 0.40, !warmObservation {
-                return .init(title: "Sprawdź ponownie za chwilę", message: "Kulki nie muszą jeszcze iść do lodówki. Gdy zauważysz wyraźny wzrost lub mięknięcie, zapisz obserwację.", detail: "Jeśli plan się opóźnia, zanotuj faktyczną godzinę. Nie zmieniaj poprzednich etapów.", nextStage: .measurement, status: .waiting)
+                return .init(title: "Sprawdź ponownie za chwilę", message: "Ciasto może nadal odpoczywać przykryte poza lodówką. Zapisz pomiar, gdy zobaczysz wyraźny wzrost albo zmianę sprężystości.", detail: "Jeśli plan się opóźnia, zanotuj faktyczną godzinę. Nie zmieniaj poprzednich etapów.", nextStage: .measurement, status: .waiting)
             }
             let grown = warmObservation
-            return .init(title: grown ? "Wzrost jest widoczny" : "Oceń, czy już chłodzić", message: grown ? "Kulki są napowietrzone lub miękkie. Jeśli nadal trzymają kształt, wstaw je do lodówki teraz." : "Dotknij i obejrzyj kulki. Jeśli szybko rosną albo się rozlewają, schłodź je wcześniej.", detail: "Przykryj pojemnik szczelnie. Zapisz temperaturę w lodówce, jeśli ją zmierzysz.", nextStage: .fridge, status: grown ? .ready : .caution)
+            return .init(title: grown ? "Wzrost jest widoczny" : "Oceń, czy już chłodzić", message: grown ? "Ciasto jest napowietrzone lub miękkie. Jeśli nadal trzyma kształt, wstaw zamkniętą kuwetę do lodówki." : "Obejrzyj i delikatnie dotknij ciasto. Jeśli szybko rośnie albo się rozlewa, schłodź je wcześniej.", detail: "Zamknij kuwetę przed wstawieniem do lodówki. Zapisz temperaturę chłodzenia, jeśli ją mierzysz.", nextStage: .fridge, status: grown ? .ready : .caution)
         case .fridge:
+            let panStyle = recipe.style.isPanStyle
             let remaining = max(0, plan.fridgeHours - elapsed)
             let point = forecastPeakHour
             if currentLoad > riskLoad {
                 return .init(title: "Ryzyko przefermentowania", message: "Model wskazuje, że ciasto mogło minąć swój szczyt. Jeśli jest płaskie, lejące lub rwie się, piecz możliwie szybko i obchodź się delikatnie.", detail: "Nie wyrabiaj ponownie i nie dosypuj drożdży. Chłód spowalnia fermentację, nie cofa jej.", nextStage: .takeout, status: .risk)
             }
             if currentLoad >= peakLoad * 0.78 || remaining == 0 {
-                return .init(title: "Oceń kulki przed wyjęciem", message: "Zbliża się przewidywane okno użycia. Sprężyste, napowietrzone kulki można wyjąć; bardzo płaskie i lejące wymagają szybkiego wypieku.", detail: "Modelowany szczyt za \(Int(max(0, point - elapsed) * 60)) min. Oceniaj też wzrost, zapach i napięcie.", nextStage: .takeout, status: .ready)
+                let subject = panStyle ? "ciasto" : "kulki"
+                return .init(title: "Oceń \(subject) przed wyjęciem", message: "Zbliża się przewidywane okno użycia. Jeśli ciasto jest napowietrzone i trzyma kształt, wyjmij je; jeśli się rozlewa, zaplanuj szybki wypiek.", detail: "Modelowany szczyt za \(Int(max(0, point - elapsed) * 60)) min. Oceniaj też wzrost, zapach i napięcie.", nextStage: .takeout, status: .ready)
             }
-            return .init(title: "Fermentacja trwa w chłodzie", message: "Kulki mogą jeszcze zostać w lodówce. Model przewiduje około \(Int(remaining)) h według Twojego planu.", detail: "Temperatura ciasta, nie tylko powietrza w lodówce, zmienia tempo. Zapisz pomiar przy otwarciu pojemnika.", nextStage: .measurement, status: .waiting)
+            return .init(title: "Fermentacja trwa w chłodzie", message: "\(panStyle ? "Ciasto w pojemniku" : "Kulki w kuwecie") może jeszcze zostać w lodówce. Model przewiduje około \(Int(remaining)) h według Twojego planu.", detail: "Temperatura ciasta, nie tylko powietrza w lodówce, zmienia tempo. Zapisz pomiar przy otwarciu pojemnika.", nextStage: .measurement, status: .waiting)
         case .takeout:
+            let subject = recipe.style.isPanStyle ? "Ciasto" : "Kulki"
             let remaining = max(0, plan.finalHours - elapsed)
             if currentLoad > riskLoad {
-                return .init(title: "Piecz możliwie szybko", message: "Ciasto jest po modelowanym szczycie. Jeśli kulki utrzymują kształt, formuj delikatnie i wypiekaj.", detail: "Nie czekaj na idealną godzinę, jeśli kulki tracą napięcie.", nextStage: .bake, status: .risk)
+                return .init(title: "Piecz możliwie szybko", message: "Ciasto jest po modelowanym szczycie. Jeśli utrzymuje kształt, formuj delikatnie i wypiekaj.", detail: "Nie czekaj na idealną godzinę, jeśli ciasto traci napięcie.", nextStage: .bake, status: .risk)
             }
-            return .init(title: remaining > 0.1 ? "Kulki ogrzewają się" : "Przygotuj piec", message: remaining > 0.1 ? "Plan mówi o jeszcze \(Int(ceil(remaining * 60))) min, ale piecz wcześniej, jeśli szybko miękną." : "Napowietrzona i rozciągliwa kulka jest gotowa do formowania.", detail: "Nagrzej piekarnik z wyprzedzeniem. Nie wyciskaj powietrza z brzegu.", nextStage: remaining > 0.1 ? .measurement : .bake, status: .ready)
+            return .init(title: remaining > 0.1 ? "\(subject) wraca do temperatury" : "Przygotuj piec", message: remaining > 0.1 ? "Plan mówi o jeszcze \(Int(ceil(remaining * 60))) min poza lodówką. Trzymaj ciasto przykryte i użyj wcześniej, jeśli szybko mięknie." : "Ciasto jest gotowe do formowania, gdy jest napowietrzone i rozciągliwe.", detail: "Nagrzej piekarnik z wyprzedzeniem. Przy formowaniu nie wyciskaj całego powietrza.", nextStage: remaining > 0.1 ? .measurement : .bake, status: .ready)
         case .bake:
             return .init(title: "Ben fatto", message: "Zapisany przebieg zostaje w dzienniku. Możesz zacząć nową partię bez utraty tych notatek.", detail: "Po nowym wyrobieniu model zacznie liczyć od rzeczywistej godziny.", nextStage: .mix, status: .ready)
         case .measurement:

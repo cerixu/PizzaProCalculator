@@ -6,15 +6,18 @@ struct ProcessView: View {
     @EnvironmentObject private var store: DoughStore
     @State private var showingEvent = false
     @State private var eventStage: DoughStage = .mix
+    @State private var editingEvent: DoughEvent?
     @State private var selectedHour: Double?
     @State private var showingNewBatchAlert = false
+    @State private var showingDeleteConfirmation = false
+    @State private var pendingDeleteID: UUID?
     @State private var advancedPlanOpen = false
     @State private var refreshDate = Date.now
 
     var body: some View {
         ScreenShell(
             section: "Il tempo · 02",
-            title: "Fermentacja,\nkrok po kroku.",
+            title: "Fermentacja\nna bieżąco.",
             subtitle: "Zapisuj prawdziwe etapy i temperatury. Godziny z planu są tylko prognozą.",
             art: false
         ) {
@@ -22,6 +25,7 @@ struct ProcessView: View {
                 batchSummary
                 recommendationCard
                 actionButtons
+                batchActions
                 fermentationChart
                 timeline
                 planEditor
@@ -29,19 +33,29 @@ struct ProcessView: View {
             }
         }
         .sheet(isPresented: $showingEvent) {
-            EventEntrySheet(initialStage: eventStage)
+            EventEntrySheet(initialStage: eventStage, existingEvent: editingEvent)
                 .environmentObject(store)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
+                .onDisappear { editingEvent = nil }
         }
         .confirmationDialog("Zacząć nową partię?", isPresented: $showingNewBatchAlert, titleVisibility: .visible) {
             Button("Zarchiwizuj i zacznij", role: .destructive) {
                 store.archiveAndStartNewBatch()
-                openEvent(.mix)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { openEvent(.mix) }
             }
             Button("Anuluj", role: .cancel) {}
         } message: {
             Text("Bieżące receptury i pomiary zostaną zachowane w historii na tym iPhonie.")
+        }
+        .alert("Usunąć ten zapis?", isPresented: $showingDeleteConfirmation) {
+            Button("Usuń zapis", role: .destructive) {
+                if let pendingDeleteID { store.deleteEvent(id: pendingDeleteID) }
+                pendingDeleteID = nil
+            }
+            Button("Anuluj", role: .cancel) { pendingDeleteID = nil }
+        } message: {
+            Text("Wpis zniknie z dziennika i z obliczeń wykresu.")
         }
         .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { _ in
             refreshDate = .now
@@ -50,7 +64,7 @@ struct ProcessView: View {
 
     private var batchSummary: some View {
         HStack(spacing: 0) {
-            SummaryMetric(title: "NASTAW", value: "\(store.recipe.count) × \(Int(store.recipe.ballWeight)) g")
+            SummaryMetric(title: "NASTAW", value: store.recipe.style.isPanStyle ? "\(store.recipe.count) × \(Int(store.recipe.ballWeight)) g / blacha" : "\(store.recipe.count) × \(Int(store.recipe.ballWeight)) g")
             SummaryMetric(title: "WYROBIONO", value: store.mixEvent.map { $0.date.formatted(date: .omitted, time: .shortened) } ?? "czeka")
             SummaryMetric(title: "POSTĘP", value: store.batchStarted ? "\(Int(store.fermentationPercent))%" : "—")
         }
@@ -149,15 +163,42 @@ struct ProcessView: View {
         let stage = store.recommendation.nextStage
         if stage == .measurement { return "Sprawdź i zapisz" }
         if stage == .mix, store.latestCoreEvent?.stage == .bake { return "Nowe ciasto" }
-        return "Zrobione teraz · \(stage.short)"
+        return "Zrobione teraz · \(stage.short(for: store.recipe.style))"
+    }
+
+    private var batchActions: some View {
+        HStack(spacing: 16) {
+            if !store.events.isEmpty {
+                Button { store.undoLastEvent() } label: {
+                    Label("Cofnij ostatni zapis", systemImage: "arrow.uturn.backward")
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundStyle(Palette.gold)
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer(minLength: 0)
+            if store.latestCoreEvent?.stage != .bake {
+                Button {
+                    if store.events.isEmpty { openEvent(.mix) }
+                    else { showingNewBatchAlert = true }
+                } label: {
+                    Label("Nowe ciasto", systemImage: "plus")
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundStyle(Palette.tomatoPale)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 3)
+        .padding(.vertical, 4)
     }
 
     private var fermentationChart: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("LA CURVA · TEMPERATURA + ZACZYN").sectionEyebrow()
-                    Text("Tempo fermentacji")
+                    Text("DZIENNIK + WYKRES").sectionEyebrow()
+                    Text("Fermentacja")
                         .font(.system(size: 19, weight: .regular, design: .serif))
                         .foregroundStyle(Palette.text)
                 }
@@ -270,11 +311,6 @@ struct ProcessView: View {
                     Text("Rzeczywiste etapy").font(.system(size: 18, weight: .regular, design: .serif)).foregroundStyle(Palette.text)
                 }
                 Spacer()
-                if !store.events.isEmpty {
-                    Button("Cofnij") { store.undoLastEvent() }
-                        .font(.system(size: 11, weight: .semibold, design: .rounded))
-                        .foregroundStyle(Palette.gold)
-                }
             }
             if store.sortedEvents.isEmpty {
                 Text("Jeszcze nic nie zapisano. Kliknij „Zrobione teraz” po wykonaniu pierwszego etapu.")
@@ -282,8 +318,30 @@ struct ProcessView: View {
                     .foregroundStyle(Palette.secondary)
                     .padding(.vertical, 9)
             } else {
+                Text("Dotknij wpisu, aby go poprawić. Przytrzymaj lub przesuń w lewo, aby go usunąć.")
+                    .font(.system(size: 11, design: .rounded))
+                    .foregroundStyle(Palette.muted)
                 ForEach(store.sortedEvents.prefix(16)) { event in
-                    EventRow(event: event)
+                    Button {
+                        editingEvent = event
+                        eventStage = event.stage
+                        showingEvent = true
+                    } label: {
+                        EventRow(event: event, style: store.recipe.style)
+                    }
+                    .buttonStyle(.plain)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button("Usuń", systemImage: "trash", role: .destructive) {
+                            pendingDeleteID = event.id
+                            showingDeleteConfirmation = true
+                        }
+                    }
+                    .contextMenu {
+                        Button("Usuń zapis", systemImage: "trash", role: .destructive) {
+                            pendingDeleteID = event.id
+                            showingDeleteConfirmation = true
+                        }
+                    }
                 }
             }
         }
@@ -299,11 +357,11 @@ struct ProcessView: View {
                         .foregroundStyle(Palette.secondary)
                     HStack(spacing: 10) {
                         NumericField(title: "ODPOCZYNEK MASY", value: $store.plan.bulkMinutes, unit: "min", range: 0...600, step: 10, precision: 0)
-                        NumericField(title: "KULKI NA BLACIE", value: $store.plan.ballRoomHours, unit: "h", range: 0...36, step: 0.5)
+                        NumericField(title: store.recipe.style.isPanStyle ? "CIASTO POZA LODÓWKĄ" : "KULKI POZA LODÓWKĄ", value: $store.plan.ballRoomHours, unit: "h", range: 0...36, step: 0.5)
                     }
                     HStack(spacing: 10) {
                         NumericField(title: "CHŁODZENIE", value: $store.plan.fridgeHours, unit: "h", range: 0...168, step: 1, precision: 0)
-                        NumericField(title: "BLAT PRZED PIECEM", value: $store.plan.finalHours, unit: "h", range: 0...12, step: 0.5)
+                        NumericField(title: "CZAS PO WYJĘCIU", value: $store.plan.finalHours, unit: "h", range: 0...12, step: 0.5)
                     }
                     HStack(spacing: 10) {
                         NumericField(title: "TEMP. KUCHNI", value: $store.plan.roomTemp, unit: "°C", range: 10...35, step: 0.5)
@@ -338,6 +396,7 @@ struct ProcessView: View {
     }
 
     private func openEvent(_ stage: DoughStage) {
+        editingEvent = nil
         eventStage = stage
         showingEvent = true
     }
@@ -394,6 +453,7 @@ struct LegendDot: View {
 
 struct EventRow: View {
     var event: DoughEvent
+    var style: PizzaStyle
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Text(event.date.formatted(date: .omitted, time: .shortened))
@@ -401,7 +461,7 @@ struct EventRow: View {
                 .foregroundStyle(Palette.gold)
                 .frame(width: 43, alignment: .leading)
             VStack(alignment: .leading, spacing: 4) {
-                Text(event.stage.short)
+                Text(event.stage.short(for: style))
                     .font(.system(size: 11, weight: .semibold, design: .rounded))
                     .foregroundStyle(Palette.text)
                 HStack(spacing: 6) {
@@ -425,17 +485,25 @@ struct EventEntrySheet: View {
     @EnvironmentObject private var store: DoughStore
     @Environment(\.dismiss) private var dismiss
     var initialStage: DoughStage
+    var existingEvent: DoughEvent?
     @State private var stage: DoughStage
     @State private var doughTemp = ""
     @State private var environmentTemp = ""
-    @State private var appearance: DoughAppearance = .unknown
-    @State private var note = ""
-    @State private var customTime = false
-    @State private var eventDate = Date.now
+    @State private var appearance: DoughAppearance
+    @State private var note: String
+    @State private var customTime: Bool
+    @State private var eventDate: Date
 
-    init(initialStage: DoughStage) {
+    init(initialStage: DoughStage, existingEvent: DoughEvent? = nil) {
         self.initialStage = initialStage
-        _stage = State(initialValue: initialStage)
+        self.existingEvent = existingEvent
+        _stage = State(initialValue: existingEvent?.stage ?? initialStage)
+        _doughTemp = State(initialValue: existingEvent?.doughTemp.map { String($0) } ?? "")
+        _environmentTemp = State(initialValue: existingEvent?.environmentTemp.map { String($0) } ?? "")
+        _appearance = State(initialValue: existingEvent?.appearance ?? .unknown)
+        _note = State(initialValue: existingEvent?.note ?? "")
+        _customTime = State(initialValue: existingEvent != nil)
+        _eventDate = State(initialValue: existingEvent?.date ?? .now)
     }
 
     var body: some View {
@@ -444,7 +512,7 @@ struct EventEntrySheet: View {
                 Section {
                     Picker("Etap", selection: $stage) {
                         ForEach(DoughStage.allCases.filter { $0 != .measurement }) { item in
-                            Text(item.title).tag(item)
+                            Text(item.title(for: store.recipe.style)).tag(item)
                         }
                         Text(DoughStage.measurement.title).tag(DoughStage.measurement)
                     }
@@ -502,7 +570,7 @@ struct EventEntrySheet: View {
             }
             .scrollContentBackground(.hidden)
             .background(Palette.background)
-            .navigationTitle(stage == .measurement ? "Pomiar" : stage.short)
+            .navigationTitle(stage == .measurement ? "Pomiar" : stage.short(for: store.recipe.style))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -525,7 +593,18 @@ struct EventEntrySheet: View {
     private func save() {
         let dough = parse(doughTemp)
         let environment = parse(environmentTemp)
-        store.addEvent(stage: stage, date: customTime ? eventDate : .now, doughTemp: dough, environmentTemp: environment, appearance: appearance, note: note)
+        let date = customTime ? eventDate : .now
+        if var event = existingEvent {
+            event.stage = stage
+            event.date = date
+            event.doughTemp = dough
+            event.environmentTemp = environment
+            event.appearance = appearance
+            event.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+            store.updateEvent(event)
+        } else {
+            store.addEvent(stage: stage, date: date, doughTemp: dough, environmentTemp: environment, appearance: appearance, note: note)
+        }
         dismiss()
     }
 }
