@@ -9,8 +9,6 @@ on:
     paths:
       - "ios-app/**"
       - ".github/workflows/build-ios-ipa.yml"
-  release:
-    types: [published]
 
 permissions:
   contents: write
@@ -45,10 +43,17 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Attach IPA to GitHub release
-        if: github.event_name == 'release'
+      - name: Publish latest test IPA to GitHub Releases
+        if: github.ref == 'refs/heads/codex/ios-ipa-ready'
         uses: softprops/action-gh-release@v3
         with:
+          tag_name: pizzalab-test
+          target_commitish: ${{ github.sha }}
+          name: PizzaLab · test build
+          body: "Natywna wersja testowa PizzaLab. IPA jest niepodpisana; pobierz ją na iPhone’a i zaimportuj do Signulous."
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
           files: ios-app/build/PizzaLab-unsigned.ipa
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
