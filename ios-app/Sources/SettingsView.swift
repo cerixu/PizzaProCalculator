@@ -40,8 +40,7 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
                     .padding(.horizontal, 13)
-                    .background(Palette.surface, in: RoundedRectangle(cornerRadius: 15))
-                    .overlay(RoundedRectangle(cornerRadius: 15).stroke(Palette.line.opacity(0.65), lineWidth: 0.7))
+                    .background(Palette.surface, in: RoundedRectangle(cornerRadius: Palette.corner, style: .continuous))
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text("LOKALNE ARCHIWUM").sectionEyebrow()

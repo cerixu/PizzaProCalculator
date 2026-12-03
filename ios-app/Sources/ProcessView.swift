@@ -76,8 +76,7 @@ struct ProcessView: View {
         }
         .padding(.vertical, 11)
         .padding(.horizontal, 12)
-        .background(Palette.surface.opacity(0.82), in: RoundedRectangle(cornerRadius: 13))
-        .overlay(RoundedRectangle(cornerRadius: 13).stroke(Palette.line.opacity(0.55), lineWidth: 0.7))
+        .background(Palette.surface, in: RoundedRectangle(cornerRadius: Palette.corner, style: .continuous))
     }
 
     private var recommendationCard: some View {
@@ -117,7 +116,7 @@ struct ProcessView: View {
         .overlay(alignment: .leading) {
             RoundedRectangle(cornerRadius: 2).fill(color(for: advice.status)).frame(width: 3).padding(.vertical, 14)
         }
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(color(for: advice.status).opacity(0.4), lineWidth: 0.8))
+        .shadow(color: color(for: advice.status).opacity(0.08), radius: 16, y: 7)
     }
 
     private var actionButtons: some View {
@@ -158,8 +157,7 @@ struct ProcessView: View {
                 }
                 .foregroundStyle(Palette.dough)
                 .frame(width: 69, height: 55)
-                .background(Palette.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.line, lineWidth: 0.8))
+                .background(Palette.raised, in: RoundedRectangle(cornerRadius: Palette.corner, style: .continuous))
             }
             .buttonStyle(.plain)
         }

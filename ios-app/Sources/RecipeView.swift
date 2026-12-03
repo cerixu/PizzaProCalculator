@@ -86,7 +86,11 @@ struct RecipeView: View {
                             }
                             .frame(width: 106, height: 74, alignment: .leading)
                             .padding(.horizontal, 12)
-                            .background(selected ? Palette.tomato.opacity(0.20) : .clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .background(selected ? Palette.tomato.opacity(0.22) : Palette.surface.opacity(0.58), in: RoundedRectangle(cornerRadius: Palette.corner, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: Palette.corner, style: .continuous)
+                                    .stroke(selected ? Palette.tomatoPale.opacity(0.78) : Palette.line.opacity(0.24), lineWidth: selected ? 1.1 : 0.6)
+                            }
                         }
                         .buttonStyle(.plain)
                     }
@@ -140,8 +144,7 @@ struct RecipeView: View {
                     .submitLabel(.done)
                     .padding(.horizontal, 12)
                     .frame(height: 46)
-                    .background(Palette.raised.opacity(0.82), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                    .overlay(alignment: .bottom) { Rectangle().fill(Palette.line.opacity(0.55)).frame(height: 0.7).padding(.horizontal, 11) }
+                    .background(Palette.raised, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                     .accessibilityLabel("Nazwa partii ciasta")
             }
             HStack(spacing: 12) {
@@ -310,10 +313,11 @@ struct CardHeading: View {
     var body: some View {
         HStack(alignment: .top, spacing: 11) {
             Text(number)
-                .font(.system(size: 15, weight: .regular, design: .serif).italic())
-                .foregroundStyle(Palette.gold)
-                .frame(width: 25, alignment: .leading)
-                .padding(.top, 1)
+                .font(.system(size: 13, weight: .regular, design: .serif).italic())
+                .foregroundStyle(Palette.dough)
+                .frame(width: 31, height: 31)
+                .background(Palette.tomato.opacity(0.22), in: Circle())
+                .overlay(Circle().stroke(Palette.gold.opacity(0.35), lineWidth: 0.7))
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(.system(size: 19, weight: .regular, design: .serif))
@@ -389,9 +393,8 @@ struct NumericField: View {
                     .foregroundStyle(Palette.muted)
             }
             .padding(.horizontal, 11)
-            .frame(height: 44)
-            .background(Palette.raised.opacity(0.82), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-            .overlay(alignment: .bottom) { Rectangle().fill(Palette.line.opacity(0.55)).frame(height: 0.7).padding(.horizontal, 11) }
+            .frame(height: 47)
+            .background(Palette.raised, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
             .onChange(of: value) { _, newValue in if !focused { draft = formatted(newValue) } }
             .onAppear { if !focused { draft = formatted(value) } }
         }
@@ -435,9 +438,8 @@ struct WholeNumberField: View {
                 Text(unit).font(.system(size: 11, weight: .medium, design: .rounded)).foregroundStyle(Palette.muted)
             }
             .padding(.horizontal, 11)
-            .frame(height: 44)
-            .background(Palette.raised.opacity(0.82), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-            .overlay(alignment: .bottom) { Rectangle().fill(Palette.line.opacity(0.55)).frame(height: 0.7).padding(.horizontal, 11) }
+            .frame(height: 47)
+            .background(Palette.raised, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
             .onChange(of: value) { _, newValue in if !focused { draft = String(newValue) } }
             .onAppear { if !focused { draft = String(value) } }
         }

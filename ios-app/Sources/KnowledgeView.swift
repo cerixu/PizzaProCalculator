@@ -69,8 +69,7 @@ struct KnowledgeView: View {
                 }
                 .padding(.horizontal, 12)
                 .frame(height: 44)
-                .background(Palette.surface, in: RoundedRectangle(cornerRadius: 13))
-                .overlay(RoundedRectangle(cornerRadius: 13).stroke(Palette.line.opacity(0.7), lineWidth: 0.7))
+                .background(Palette.raised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 7) {
@@ -80,8 +79,7 @@ struct KnowledgeView: View {
                                 .foregroundStyle(selectedCategory == category ? Palette.background : Palette.secondary)
                                 .padding(.horizontal, 11)
                                 .frame(height: 30)
-                                .background(selectedCategory == category ? Palette.dough : Palette.surface, in: Capsule())
-                                .overlay(Capsule().stroke(selectedCategory == category ? Palette.dough : Palette.line, lineWidth: 0.7))
+                                .background(selectedCategory == category ? Palette.tomatoPale : Palette.surface, in: Capsule())
                         }
                     }
                 }
@@ -92,10 +90,9 @@ struct KnowledgeView: View {
                     }
                 }
                 .padding(.horizontal, 14)
-                .background(Palette.surface, in: RoundedRectangle(cornerRadius: 15))
-                .overlay(RoundedRectangle(cornerRadius: 15).stroke(Palette.line.opacity(0.62), lineWidth: 0.7))
+                .background(Palette.surface, in: RoundedRectangle(cornerRadius: Palette.corner, style: .continuous))
                 .overlay(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 3).fill(Palette.tomato.opacity(0.8)).frame(width: 2).padding(.vertical, 16)
+                    RoundedRectangle(cornerRadius: 2).fill(Palette.tomatoPale.opacity(0.78)).frame(width: 2).padding(.vertical, 18)
                 }
 
                 HStack {
@@ -145,7 +142,9 @@ struct KnowledgeView: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.gold.opacity(0.42), lineWidth: 0.8))
+        .overlay(alignment: .bottomTrailing) {
+            Capsule().fill(Palette.tomatoPale).frame(width: 29, height: 2).padding(14)
+        }
     }
 }
 
@@ -272,8 +271,7 @@ struct FlourAtlasView: View {
                 }
                 .padding(.horizontal, 12)
                 .frame(height: 44)
-                .background(Palette.surface, in: RoundedRectangle(cornerRadius: 13))
-                .overlay(RoundedRectangle(cornerRadius: 13).stroke(Palette.line.opacity(0.7), lineWidth: 0.7))
+                .background(Palette.raised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
@@ -283,7 +281,7 @@ struct FlourAtlasView: View {
                                 .foregroundStyle(item == country ? Palette.background : Palette.secondary)
                                 .padding(.horizontal, 10)
                                 .frame(height: 29)
-                                .background(item == country ? Palette.dough : Palette.surface, in: Capsule())
+                .background(item == country ? Palette.dough : Palette.surface, in: Capsule())
                         }
                     }
                 }
@@ -302,8 +300,7 @@ struct FlourAtlasView: View {
                     ForEach(filtered) { flour in FlourRow(flour: flour) }
                 }
                 .padding(.horizontal, 14)
-                .background(Palette.surface, in: RoundedRectangle(cornerRadius: 15))
-                .overlay(RoundedRectangle(cornerRadius: 15).stroke(Palette.line.opacity(0.62), lineWidth: 0.7))
+                .background(Palette.surface, in: RoundedRectangle(cornerRadius: Palette.corner, style: .continuous))
 
                 Text("Dane orientacyjne. Sprawdź aktualną kartę producenta i opakowanie konkretnej partii; siła mąki nie wyznacza samodzielnie fermentacji.")
                     .font(.system(size: 11, design: .rounded))
@@ -341,7 +338,7 @@ struct FlourRow: View {
                             .foregroundStyle(Palette.secondary)
                     }
                     .frame(width: 38, height: 38)
-                    .background(Palette.raised, in: RoundedRectangle(cornerRadius: 11))
+                    .background(Palette.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     VStack(alignment: .leading, spacing: 3) {
                         Text(flour.name).font(.system(size: 14, weight: .regular, design: .serif)).foregroundStyle(Palette.text)
                         Text("\(flour.mill) · \(flour.country)").font(.system(size: 11, weight: .medium, design: .rounded)).foregroundStyle(Palette.secondary)

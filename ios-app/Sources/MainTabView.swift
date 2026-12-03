@@ -25,9 +25,10 @@ struct MainTabView: View {
                 .tabItem { Label("Mąki", systemImage: "leaf.fill") }
                 .tag(AppTab.flour)
         }
-        .toolbarBackground(Palette.raised, for: .tabBar)
-        .toolbarBackground(.visible, for: .tabBar)
-        .toolbarColorScheme(.dark, for: .tabBar)
+        .toolbar(.hidden, for: .tabBar)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            customTabBar
+        }
         .tint(Palette.tomatoPale)
         .onChange(of: scenePhase) { _, phase in
             if phase == .inactive || phase == .background { store.saveImmediately() }
@@ -43,6 +44,54 @@ struct MainTabView: View {
             }
             return .systemAction
         })
+    }
+
+    private var customTabBar: some View {
+        HStack(spacing: 4) {
+            tabButton(.dough, title: "Ciasto", symbol: "circle.grid.2x2.fill")
+            tabButton(.process, title: "Fermentacja", symbol: "chart.xyaxis.line")
+            tabButton(.learn, title: "Nauka", symbol: "book.closed.fill")
+            tabButton(.flour, title: "Mąki", symbol: "leaf.fill")
+        }
+        .padding(6)
+        .background(Palette.surface.opacity(0.98), in: Capsule())
+        .shadow(color: .black.opacity(0.34), radius: 20, y: 7)
+        .padding(.horizontal, 15)
+        .padding(.top, 8)
+        .padding(.bottom, 4)
+        .background {
+            LinearGradient(colors: [Palette.background.opacity(0), Palette.background.opacity(0.96)], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea(edges: .bottom)
+        }
+    }
+
+    private func tabButton(_ tab: AppTab, title: String, symbol: String) -> some View {
+        let isSelected = selected == tab
+        return Button {
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) { selected = tab }
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: symbol)
+                    .font(.system(size: 18, weight: isSelected ? .semibold : .regular))
+                    .symbolRenderingMode(.hierarchical)
+                Text(title)
+                    .font(.system(size: 10, weight: isSelected ? .bold : .medium, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+            }
+            .foregroundStyle(isSelected ? Palette.tomatoPale : Palette.secondary)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 19, style: .continuous)
+                        .fill(Palette.tomato.opacity(0.22))
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
@@ -73,18 +122,19 @@ struct ScreenShell<Content: View>: View {
                 } label: {
                     Image(systemName: "ellipsis")
                         .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(Palette.secondary)
-                        .frame(width: 38, height: 32)
+                        .foregroundStyle(Palette.dough)
+                        .frame(width: 40, height: 40)
+                        .background(Palette.surface, in: Circle())
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Menu aplikacji")
             }
             .padding(.horizontal, 20)
-            .padding(.top, 3)
-            .padding(.bottom, 1)
+            .padding(.top, 5)
+            .padding(.bottom, 2)
 
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 17) {
+                VStack(alignment: .leading, spacing: 19) {
                     ScreenHeader(kicker: section, title: title, subtitle: subtitle, art: art)
                     content
                 }
