@@ -19,8 +19,8 @@ enum Palette {
 }
 
 extension View {
-    func labCard(padding: CGFloat = 16) -> some View {
-        padding(padding)
+    func labCard(padding inset: CGFloat = 16) -> some View {
+        self.padding(inset)
             .background(Palette.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
