@@ -13,20 +13,21 @@ struct MainTabView: View {
     var body: some View {
         TabView(selection: $selected) {
             RecipeView()
-                .tabItem { TabGlyph(kind: .dough); Text("Ciasto") }
+                .tabItem { Label("Ciasto", systemImage: "circle.grid.2x2.fill") }
                 .tag(AppTab.dough)
             ProcessView()
-                .tabItem { TabGlyph(kind: .fermentation); Text("Fermentacja") }
+                .tabItem { Label("Fermentacja", systemImage: "chart.xyaxis.line") }
                 .tag(AppTab.process)
             KnowledgeView()
-                .tabItem { TabGlyph(kind: .knowledge); Text("Nauka") }
+                .tabItem { Label("Nauka", systemImage: "book.closed.fill") }
                 .tag(AppTab.learn)
             FlourAtlasView()
-                .tabItem { TabGlyph(kind: .flour); Text("Mąki") }
+                .tabItem { Label("Mąki", systemImage: "leaf.fill") }
                 .tag(AppTab.flour)
         }
-        .toolbarBackground(Palette.surface, for: .tabBar)
+        .toolbarBackground(Palette.raised, for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)
+        .toolbarColorScheme(.dark, for: .tabBar)
         .tint(Palette.tomatoPale)
         .onChange(of: scenePhase) { _, phase in
             if phase == .inactive || phase == .background { store.saveImmediately() }
@@ -92,6 +93,7 @@ struct ScreenShell<Content: View>: View {
                 .frame(maxWidth: 680, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
+            .scrollDismissesKeyboard(.interactively)
             .background(PaperBackground())
         }
         .background(PaperBackground())

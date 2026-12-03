@@ -334,6 +334,27 @@ struct NumericField: View {
     var range: ClosedRange<Double>? = nil
     var step: Double = 1
     var precision: Int = 1
+    @State private var draft = ""
+    @FocusState private var focused: Bool
+
+    private func formatted(_ value: Double) -> String {
+        let formatter = NumberFormatter()
+        formatter.locale = Locale(identifier: "pl_PL")
+        formatter.numberStyle = .decimal
+        formatter.usesGroupingSeparator = false
+        formatter.minimumFractionDigits = 0
+        formatter.maximumFractionDigits = precision
+        return formatter.string(from: NSNumber(value: value)) ?? String(value)
+    }
+
+    private func commit() {
+        let normalized = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: ",", with: ".")
+        if let parsed = Double(normalized) {
+            value = range.map { min($0.upperBound, max($0.lowerBound, parsed)) } ?? parsed
+        }
+        draft = formatted(value)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -344,11 +365,25 @@ struct NumericField: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             HStack(spacing: 4) {
-                TextField("0", value: $value, format: .number.precision(.fractionLength(0...precision)))
+                TextField("0", text: $draft)
                     .font(.system(size: 22, weight: .regular, design: .serif))
                     .keyboardType(.decimalPad)
                     .foregroundStyle(Palette.text)
                     .accessibilityLabel(title)
+                    .focused($focused)
+                    .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
+                    .onChange(of: draft) { _, raw in
+                        let normalized = raw.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")
+                        if let parsed = Double(normalized) { value = parsed }
+                    }
+                    .onSubmit { commit(); focused = false }
+                    .toolbar {
+                        ToolbarItemGroup(placement: .keyboard) {
+                            Spacer()
+                            Button("Gotowe") { commit(); focused = false }
+                                .tint(Palette.tomatoPale)
+                        }
+                    }
                 Text(unit)
                     .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundStyle(Palette.muted)
@@ -357,11 +392,8 @@ struct NumericField: View {
             .frame(height: 44)
             .background(Palette.raised.opacity(0.82), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
             .overlay(alignment: .bottom) { Rectangle().fill(Palette.line.opacity(0.55)).frame(height: 0.7).padding(.horizontal, 11) }
-            .onChange(of: value) { _, newValue in
-                guard let range else { return }
-                let bounded = min(range.upperBound, max(range.lowerBound, newValue))
-                if bounded != newValue { value = bounded }
-            }
+            .onChange(of: value) { _, newValue in if !focused { draft = formatted(newValue) } }
+            .onAppear { if !focused { draft = formatted(value) } }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -372,22 +404,42 @@ struct WholeNumberField: View {
     @Binding var value: Int
     var unit: String
     var range: ClosedRange<Int>
+    @State private var draft = ""
+    @FocusState private var focused: Bool
+
+    private func commit() {
+        let digits = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let parsed = Int(digits) { value = min(range.upperBound, max(range.lowerBound, parsed)) }
+        draft = String(value)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.system(size: 11, weight: .bold, design: .rounded)).tracking(1).foregroundStyle(Palette.secondary)
             HStack(spacing: 4) {
-                TextField("1", value: $value, format: .number)
+                TextField("1", text: $draft)
                     .font(.system(size: 22, weight: .regular, design: .serif))
                     .keyboardType(.numberPad)
                     .foregroundStyle(Palette.text)
+                    .focused($focused)
+                    .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
+                    .onChange(of: draft) { _, raw in if let parsed = Int(raw) { value = parsed } }
+                    .onSubmit { commit(); focused = false }
+                    .toolbar {
+                        ToolbarItemGroup(placement: .keyboard) {
+                            Spacer()
+                            Button("Gotowe") { commit(); focused = false }
+                                .tint(Palette.tomatoPale)
+                        }
+                    }
                 Text(unit).font(.system(size: 11, weight: .medium, design: .rounded)).foregroundStyle(Palette.muted)
             }
             .padding(.horizontal, 11)
             .frame(height: 44)
             .background(Palette.raised.opacity(0.82), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
             .overlay(alignment: .bottom) { Rectangle().fill(Palette.line.opacity(0.55)).frame(height: 0.7).padding(.horizontal, 11) }
-            .onChange(of: value) { _, newValue in value = min(range.upperBound, max(range.lowerBound, newValue)) }
+            .onChange(of: value) { _, newValue in if !focused { draft = String(newValue) } }
+            .onAppear { if !focused { draft = String(value) } }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
