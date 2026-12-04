@@ -99,10 +99,12 @@ struct ProcessView: View {
                     .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundStyle(Palette.secondary)
                     .multilineTextAlignment(.trailing)
+                    .contentTransition(.opacity)
             }
             Text(advice.title)
                 .font(.system(size: 22, weight: .regular, design: .serif))
                 .foregroundStyle(Palette.text)
+                .contentTransition(.opacity)
             Text(advice.message)
                 .font(.system(size: 12, weight: .regular, design: .rounded))
                 .foregroundStyle(Palette.secondary)
@@ -138,6 +140,7 @@ struct ProcessView: View {
             RoundedRectangle(cornerRadius: 2).fill(color(for: advice.status)).frame(width: 3).padding(.vertical, 14)
         }
         .shadow(color: color(for: advice.status).opacity(0.10), radius: 16, y: 7)
+        .animation(.easeInOut(duration: 0.28), value: advice.title)
     }
 
     private var actionButtons: some View {
@@ -164,9 +167,14 @@ struct ProcessView: View {
                 .foregroundStyle(Palette.background)
                 .padding(.horizontal, 13)
                 .frame(minHeight: 55)
-                .background(Palette.tomatoPale, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(LinearGradient(colors: [Palette.berry, Palette.tomatoPale], startPoint: .topLeading, endPoint: .bottomTrailing))
+                }
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.text.opacity(0.13), lineWidth: 0.8))
+                .shadow(color: Palette.berry.opacity(0.14), radius: 11, y: 4)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TactileButtonStyle())
 
             Button {
                 openEvent(.measurement)
@@ -180,7 +188,7 @@ struct ProcessView: View {
                 .frame(width: 69, height: 55)
                 .background(Palette.raised, in: RoundedRectangle(cornerRadius: Palette.corner, style: .continuous))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TactileButtonStyle())
         }
     }
 
@@ -616,7 +624,7 @@ struct ProcessView: View {
                 .opacity(hour >= maxHour ? 0.42 : 1)
             }
             .foregroundStyle(Palette.secondary)
-            .buttonStyle(.plain)
+            .buttonStyle(TactileButtonStyle())
 
             if let nearest {
                 HStack(spacing: 6) {

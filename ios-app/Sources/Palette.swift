@@ -74,6 +74,17 @@ struct AppBrand: View {
     }
 }
 
+struct TactileButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.975 : 1)
+            .opacity(configuration.isPressed ? 0.88 : 1)
+            .animation(reduceMotion ? nil : .spring(response: 0.24, dampingFraction: 0.62), value: configuration.isPressed)
+    }
+}
+
 struct ScreenHeader: View {
     var kicker: String
     var title: String
@@ -104,41 +115,18 @@ struct ScreenHeader: View {
                         .lineSpacing(3)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if art {
-                    Spacer(minLength: 0)
-                    ZStack {
-                        Circle().fill(Palette.tomato.opacity(0.20)).frame(width: 116, height: 116)
-                        Circle().stroke(Palette.gold.opacity(0.22), style: StrokeStyle(lineWidth: 0.8, dash: [2, 5]))
-                            .frame(width: 126, height: 126)
-                        Image("PizzaWatercolor")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 132, height: 132)
-                            .rotationEffect(.degrees(-7))
-                            .accessibilityLabel("Ręcznie malowana akwarela pizzy")
-                    }
-                    .frame(width: 132, height: 132)
-                } else {
-                    ZStack {
-                        Circle().fill(Palette.surface).frame(width: 68, height: 68)
-                        Circle().stroke(Palette.gold.opacity(0.28), style: StrokeStyle(lineWidth: 0.8, dash: [2, 4]))
-                            .frame(width: 77, height: 77)
-                        Image(systemName: headerSymbol)
-                            .font(.system(size: 31, weight: .light))
-                            .foregroundStyle(Palette.tomatoPale.opacity(0.92))
-                    }
-                    .frame(width: 80, height: 80)
-                }
+                Spacer(minLength: 0)
+                StudioIllustration(kind: art ? .pizza : illustrationKind, size: art ? 132 : 80)
             }
         }
         .padding(.top, 12)
         .padding(.bottom, 5)
     }
 
-    private var headerSymbol: String {
-        if kicker.contains("02") { return "chart.xyaxis.line" }
-        if kicker.contains("03") { return "book.closed" }
-        return "leaf"
+    private var illustrationKind: StudioIllustrationKind {
+        if kicker.contains("02") { return .fermentation }
+        if kicker.localizedCaseInsensitiveContains("nauka") || kicker.contains("03") { return .book }
+        return .wheat
     }
 }
 

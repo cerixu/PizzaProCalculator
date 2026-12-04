@@ -7,6 +7,7 @@ enum AppTab: Hashable {
 struct MainTabView: View {
     @EnvironmentObject private var store: DoughStore
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selected: AppTab = .dough
     @State private var showingSettings = false
 
@@ -14,22 +15,27 @@ struct MainTabView: View {
         ZStack {
             RecipeView()
                 .opacity(selected == .dough ? 1 : 0)
+                .scaleEffect(selected == .dough ? 1 : 0.988)
                 .allowsHitTesting(selected == .dough)
                 .accessibilityHidden(selected != .dough)
             ProcessView()
                 .opacity(selected == .process ? 1 : 0)
+                .scaleEffect(selected == .process ? 1 : 0.988)
                 .allowsHitTesting(selected == .process)
                 .accessibilityHidden(selected != .process)
             KnowledgeView()
                 .opacity(selected == .learn ? 1 : 0)
+                .scaleEffect(selected == .learn ? 1 : 0.988)
                 .allowsHitTesting(selected == .learn)
                 .accessibilityHidden(selected != .learn)
             FlourAtlasView()
                 .opacity(selected == .flour ? 1 : 0)
+                .scaleEffect(selected == .flour ? 1 : 0.988)
                 .allowsHitTesting(selected == .flour)
                 .accessibilityHidden(selected != .flour)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.24), value: selected)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             customTabBar
         }
@@ -52,10 +58,10 @@ struct MainTabView: View {
 
     private var customTabBar: some View {
         HStack(spacing: 4) {
-            tabButton(.dough, title: "Ciasto", symbol: "circle.grid.2x2.fill")
-            tabButton(.process, title: "Fermentacja", symbol: "chart.xyaxis.line")
-            tabButton(.learn, title: "Nauka", symbol: "book.closed.fill")
-            tabButton(.flour, title: "Mąki", symbol: "leaf.fill")
+            tabButton(.dough, title: "Ciasto")
+            tabButton(.process, title: "Fermentacja")
+            tabButton(.learn, title: "Nauka")
+            tabButton(.flour, title: "Mąki")
         }
         .padding(6)
         .background(Palette.surface, in: Capsule())
@@ -70,15 +76,14 @@ struct MainTabView: View {
         }
     }
 
-    private func tabButton(_ tab: AppTab, title: String, symbol: String) -> some View {
+    private func tabButton(_ tab: AppTab, title: String) -> some View {
         let isSelected = selected == tab
         return Button {
-            withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) { selected = tab }
+            if reduceMotion { selected = tab }
+            else { withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) { selected = tab } }
         } label: {
             VStack(spacing: 4) {
-                Image(systemName: symbol)
-                    .font(.system(size: 18, weight: isSelected ? .semibold : .regular))
-                    .symbolRenderingMode(.hierarchical)
+                StudioTabGlyph(kind: illustrationKind(for: tab), selected: isSelected)
                 Text(title)
                     .font(.system(size: 10, weight: isSelected ? .bold : .medium, design: .rounded))
                     .lineLimit(1)
@@ -94,10 +99,19 @@ struct MainTabView: View {
             }
             .contentShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TactileButtonStyle())
         .accessibilityLabel(title)
         .accessibilityIdentifier("main-tab-\(title)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func illustrationKind(for tab: AppTab) -> StudioIllustrationKind {
+        switch tab {
+        case .dough: .pizza
+        case .process: .fermentation
+        case .learn: .book
+        case .flour: .wheat
+        }
     }
 }
 

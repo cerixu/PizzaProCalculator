@@ -40,9 +40,14 @@ struct RecipeView: View {
                     .foregroundStyle(Palette.background)
                     .padding(.horizontal, 17)
                     .frame(minHeight: 62)
-                    .background(Palette.tomatoPale, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(LinearGradient(colors: [Palette.berry, Palette.tomatoPale], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    }
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Palette.text.opacity(0.13), lineWidth: 0.8))
+                    .shadow(color: Palette.berry.opacity(0.18), radius: 13, y: 5)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(TactileButtonStyle())
                 .padding(.top, 1)
 
                 HStack(spacing: 7) {
@@ -57,6 +62,7 @@ struct RecipeView: View {
         }
         .onChange(of: store.recipe) { _, _ in store.save() }
         .environment(\.locale, Locale(identifier: "pl_PL"))
+        .animation(.snappy(duration: 0.24), value: store.recipe)
     }
 
     private var stylePicker: some View {
@@ -71,7 +77,7 @@ struct RecipeView: View {
                     ForEach(PizzaStyle.allCases) { style in
                         let selected = store.recipe.style == style
                         Button {
-                            apply(style)
+                            withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) { apply(style) }
                         } label: {
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(String((PizzaStyle.allCases.firstIndex(of: style) ?? 0) + 1))
@@ -92,7 +98,7 @@ struct RecipeView: View {
                                     .stroke(selected ? Palette.tomatoPale.opacity(0.78) : Palette.line.opacity(0.24), lineWidth: selected ? 1.1 : 0.6)
                             }
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(TactileButtonStyle())
                     }
                 }
             }
@@ -157,6 +163,7 @@ struct RecipeView: View {
                 Text("\(store.recipe.totalWeight, format: .number.precision(.fractionLength(0)))")
                     .font(.system(size: 31, weight: .regular, design: .serif))
                     .foregroundStyle(Palette.dough)
+                    .contentTransition(.numericText())
                 Text("g").font(.system(size: 12, weight: .medium, design: .rounded)).foregroundStyle(Palette.secondary)
             }
             .padding(.top, 5)
@@ -488,6 +495,7 @@ struct IngredientRow: View {
                 .font(.system(size: 15, weight: .medium, design: .serif))
                 .monospacedDigit()
                 .foregroundStyle(Palette.text)
+                .contentTransition(.numericText())
             Text("g").font(.system(size: 11, design: .rounded)).foregroundStyle(Palette.secondary)
         }
         .padding(.vertical, 9)
