@@ -202,15 +202,32 @@ struct RecipeView: View {
                     }
                     .tint(Palette.dough)
                     NumericField(title: "UDZIAŁ DOMIESZKI", value: recipe.blendPercent, unit: "%", range: 0...100, step: 5)
-                    Text("Procent liczony od całej mąki w recepturze. Pełne ziarno wprowadzaj stopniowo.")
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("Łącznie mąki")
+                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .foregroundStyle(Palette.secondary)
+                        Spacer()
+                        Text("\(store.recipe.flourWeight.formatted(.number.precision(.fractionLength(0)))) g")
+                            .font(.system(size: 15, weight: .semibold, design: .serif))
+                            .foregroundStyle(Palette.dough)
+                    }
+                    .padding(.top, 3)
+                    Text("Udział domieszki liczony jest od tej sumy. Pełne ziarno wprowadzaj stopniowo.")
                         .font(.system(size: 11, design: .rounded))
                         .foregroundStyle(Palette.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(.top, 11)
             } label: {
-                Text("Mieszanka mąk").font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Palette.secondary)
+                HStack {
+                    Text("Mieszanka mąk")
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundStyle(Palette.secondary)
+                    Spacer()
+                    Text("\(store.recipe.flourWeight.formatted(.number.precision(.fractionLength(0)))) g razem")
+                        .font(.system(size: 11, weight: .medium, design: .rounded))
+                        .foregroundStyle(Palette.dough)
+                }
             }
             .tint(Palette.gold)
         }
@@ -290,7 +307,7 @@ struct RecipeView: View {
         let baseFlour = r.flourWeight * (1 - blend)
         let secondFlour = r.flourWeight * blend
         return VStack(alignment: .leading, spacing: 0) {
-            CardHeading(number: "04", title: "Do odważenia", subtitle: "Masa na cały nastaw")
+            CardHeading(number: "04", title: "Do odważenia", subtitle: "Masa na cały nastaw · \(r.flourWeight.formatted(.number.precision(.fractionLength(0)))) g mąki")
                 .padding(.bottom, 8)
             IngredientRow(name: Flour.all.first(where: { $0.id == r.flourID })?.name ?? "Mąka bazowa", grams: baseFlour)
             if blend > 0, let second = Flour.all.first(where: { $0.id == r.blendFlourID }) {
@@ -382,10 +399,12 @@ struct NumericField: View {
                     }
                     .onSubmit { commit(); focused = false }
                     .toolbar {
+                        if focused {
                         ToolbarItemGroup(placement: .keyboard) {
                             Spacer()
                             Button("Gotowe") { commit(); focused = false }
-                                .tint(Palette.tomatoPale)
+                                .tint(Palette.berry)
+                        }
                         }
                     }
                 Text(unit)
@@ -429,10 +448,12 @@ struct WholeNumberField: View {
                     .onChange(of: draft) { _, raw in if let parsed = Int(raw) { value = parsed } }
                     .onSubmit { commit(); focused = false }
                     .toolbar {
+                        if focused {
                         ToolbarItemGroup(placement: .keyboard) {
                             Spacer()
                             Button("Gotowe") { commit(); focused = false }
-                                .tint(Palette.tomatoPale)
+                                .tint(Palette.berry)
+                        }
                         }
                     }
                 Text(unit).font(.system(size: 11, weight: .medium, design: .rounded)).foregroundStyle(Palette.muted)

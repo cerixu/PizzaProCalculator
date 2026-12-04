@@ -1,21 +1,22 @@
 import SwiftUI
 
 enum Palette {
-    // Ink-black kitchen, flour-paper type and one lively tomato accent.
-    static let background = Color(red: 0.047, green: 0.055, blue: 0.051)
-    static let surface = Color(red: 0.086, green: 0.102, blue: 0.094)
-    static let raised = Color(red: 0.137, green: 0.157, blue: 0.141)
-    static let line = Color(red: 0.24, green: 0.28, blue: 0.24)
-    static let text = Color(red: 0.96, green: 0.93, blue: 0.85)
-    static let secondary = Color(red: 0.76, green: 0.77, blue: 0.70)
-    static let muted = Color(red: 0.57, green: 0.61, blue: 0.55)
-    static let tomato = Color(red: 0.67, green: 0.28, blue: 0.19)
-    static let tomatoPale = Color(red: 0.96, green: 0.49, blue: 0.32)
-    static let dough = Color(red: 0.94, green: 0.82, blue: 0.63)
-    static let basil = Color(red: 0.60, green: 0.73, blue: 0.47)
-    static let chalkBlue = Color(red: 0.55, green: 0.74, blue: 0.74)
-    static let graphite = Color(red: 0.15, green: 0.18, blue: 0.16)
-    static let gold = Color(red: 0.86, green: 0.69, blue: 0.40)
+    // Odcienie wypieku: węgiel, mąka i przygaszona czerwień sosu.
+    static let background = Color(red: 0.043, green: 0.040, blue: 0.040)
+    static let surface = Color(red: 0.079, green: 0.073, blue: 0.074)
+    static let raised = Color(red: 0.125, green: 0.115, blue: 0.115)
+    static let line = Color(red: 0.25, green: 0.22, blue: 0.22)
+    static let text = Color(red: 0.94, green: 0.91, blue: 0.85)
+    static let secondary = Color(red: 0.73, green: 0.70, blue: 0.67)
+    static let muted = Color(red: 0.55, green: 0.52, blue: 0.51)
+    static let tomato = Color(red: 0.34, green: 0.15, blue: 0.18)
+    static let tomatoPale = Color(red: 0.74, green: 0.40, blue: 0.43)
+    static let berry = Color(red: 0.66, green: 0.32, blue: 0.38)
+    static let dough = Color(red: 0.88, green: 0.81, blue: 0.69)
+    static let basil = Color(red: 0.53, green: 0.61, blue: 0.64)
+    static let chalkBlue = Color(red: 0.55, green: 0.68, blue: 0.73)
+    static let graphite = Color(red: 0.14, green: 0.13, blue: 0.13)
+    static let gold = Color(red: 0.77, green: 0.68, blue: 0.54)
     static let corner: CGFloat = 17
     static let serif = Font.system(.title, design: .serif)
 }

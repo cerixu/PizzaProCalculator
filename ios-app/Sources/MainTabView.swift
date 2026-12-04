@@ -11,25 +11,29 @@ struct MainTabView: View {
     @State private var showingSettings = false
 
     var body: some View {
-        TabView(selection: $selected) {
+        ZStack {
             RecipeView()
-                .tabItem { Label("Ciasto", systemImage: "circle.grid.2x2.fill") }
-                .tag(AppTab.dough)
+                .opacity(selected == .dough ? 1 : 0)
+                .allowsHitTesting(selected == .dough)
+                .accessibilityHidden(selected != .dough)
             ProcessView()
-                .tabItem { Label("Fermentacja", systemImage: "chart.xyaxis.line") }
-                .tag(AppTab.process)
+                .opacity(selected == .process ? 1 : 0)
+                .allowsHitTesting(selected == .process)
+                .accessibilityHidden(selected != .process)
             KnowledgeView()
-                .tabItem { Label("Nauka", systemImage: "book.closed.fill") }
-                .tag(AppTab.learn)
+                .opacity(selected == .learn ? 1 : 0)
+                .allowsHitTesting(selected == .learn)
+                .accessibilityHidden(selected != .learn)
             FlourAtlasView()
-                .tabItem { Label("Mąki", systemImage: "leaf.fill") }
-                .tag(AppTab.flour)
+                .opacity(selected == .flour ? 1 : 0)
+                .allowsHitTesting(selected == .flour)
+                .accessibilityHidden(selected != .flour)
         }
-        .toolbar(.hidden, for: .tabBar)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             customTabBar
         }
-        .tint(Palette.tomatoPale)
+        .tint(Palette.berry)
         .onChange(of: scenePhase) { _, phase in
             if phase == .inactive || phase == .background { store.saveImmediately() }
         }
@@ -54,7 +58,8 @@ struct MainTabView: View {
             tabButton(.flour, title: "Mąki", symbol: "leaf.fill")
         }
         .padding(6)
-        .background(Palette.surface.opacity(0.98), in: Capsule())
+        .background(Palette.surface, in: Capsule())
+        .overlay(Capsule().stroke(Palette.line.opacity(0.8), lineWidth: 0.8))
         .shadow(color: .black.opacity(0.34), radius: 20, y: 7)
         .padding(.horizontal, 15)
         .padding(.top, 8)
@@ -79,12 +84,12 @@ struct MainTabView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.78)
             }
-            .foregroundStyle(isSelected ? Palette.tomatoPale : Palette.secondary)
+            .foregroundStyle(isSelected ? Palette.text : Palette.secondary)
             .frame(maxWidth: .infinity, minHeight: 50)
             .background {
                 if isSelected {
                     RoundedRectangle(cornerRadius: 19, style: .continuous)
-                        .fill(Palette.tomato.opacity(0.22))
+                        .fill(Palette.tomato.opacity(0.48))
                 }
             }
             .contentShape(RoundedRectangle(cornerRadius: 19, style: .continuous))

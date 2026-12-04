@@ -221,6 +221,7 @@ struct ProcessView: View {
     private func fermentationChart(points: [FermentationPoint]) -> some View {
         let peakPoint = points.first(where: { $0.index >= store.peakLoad })
         let riskPoint = points.first(where: { $0.index >= store.riskLoad })
+        let chartEnd = max(12, points.last?.hour ?? 24)
         return VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 3) {
@@ -324,7 +325,7 @@ struct ProcessView: View {
                         .foregroundStyle(Palette.text)
                 }
             }
-            .chartXScale(domain: 0...max(12, points.last?.hour ?? 24))
+            .chartXScale(domain: 0...chartEnd)
             .chartYScale(domain: 0...22)
             .chartXAxis {
                 AxisMarks(values: .automatic(desiredCount: 5)) { value in
@@ -348,7 +349,28 @@ struct ProcessView: View {
                     }
                 }
             }
-            .chartXSelection(value: $selectedHour)
+            .chartOverlay { proxy in
+                GeometryReader { geometry in
+                    Rectangle()
+                        .fill(.clear)
+                        .contentShape(Rectangle())
+                        .gesture(
+                            SpatialTapGesture()
+                                .onEnded { value in
+                                    guard let plotFrame = proxy.plotFrame else { return }
+                                    let plotRect = geometry[plotFrame]
+                                    guard plotRect.contains(value.location) else { return }
+                                    let plotOrigin = plotRect.origin
+                                    let x = value.location.x - plotOrigin.x
+                                    guard let hour: Double = proxy.value(atX: x) else { return }
+                                    let snapped = (hour * 4).rounded() / 4
+                                    withAnimation(.easeOut(duration: 0.16)) {
+                                        selectedHour = min(chartEnd, max(0, snapped))
+                                    }
+                                }
+                        )
+                }
+            }
             .frame(height: 198)
 
             HStack(spacing: 10) {
@@ -366,10 +388,10 @@ struct ProcessView: View {
 
             if let selectedHour {
                 let load = selectedHour <= store.elapsedHours ? store.currentLoadAt(hour: selectedHour) : store.projectedLoadAt(hour: selectedHour)
-                selectedPointCard(hour: selectedHour, load: load)
+                selectedPointCard(hour: selectedHour, load: load, maxHour: chartEnd)
                     .transition(.opacity.combined(with: .move(edge: .top)))
             } else {
-                Text(store.batchStarted ? "Dotknij wykresu, aby sprawdzić tempo w wybranej godzinie." : "Po zapisaniu wyrobienia wykres zacznie pokazywać czas i prognozę.")
+                Text(store.batchStarted ? "Dotknij wykresu, aby wybrać czas. Potem koryguj co 15 minut." : "Po zapisaniu wyrobienia wykres zacznie pokazywać czas i prognozę.")
                     .font(.system(size: 11, design: .rounded))
                     .foregroundStyle(Palette.secondary)
                     .padding(.top, 1)
@@ -508,7 +530,7 @@ struct ProcessView: View {
         return "\(wholeHours) h \(minutes) min"
     }
 
-    private func selectedPointCard(hour: Double, load: Double) -> some View {
+    private func selectedPointCard(hour: Double, load: Double, maxHour: Double) -> some View {
         let nearest = nearestEvent(to: hour)
         let pointColor = selectedColor(for: load)
         return VStack(alignment: .leading, spacing: 10) {
@@ -569,6 +591,32 @@ struct ProcessView: View {
                         .lineLimit(1)
                 }
             }
+
+            HStack(spacing: 9) {
+                Button {
+                    withAnimation(.easeOut(duration: 0.16)) { selectedHour = max(0, hour - 0.25) }
+                } label: {
+                    Label("−15 min", systemImage: "minus")
+                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .frame(maxWidth: .infinity, minHeight: 34)
+                        .background(Palette.surface, in: Capsule())
+                }
+                .disabled(hour <= 0)
+                .opacity(hour <= 0 ? 0.42 : 1)
+
+                Button {
+                    withAnimation(.easeOut(duration: 0.16)) { selectedHour = min(maxHour, hour + 0.25) }
+                } label: {
+                    Label("+15 min", systemImage: "plus")
+                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .frame(maxWidth: .infinity, minHeight: 34)
+                        .background(Palette.surface, in: Capsule())
+                }
+                .disabled(hour >= maxHour)
+                .opacity(hour >= maxHour ? 0.42 : 1)
+            }
+            .foregroundStyle(Palette.secondary)
+            .buttonStyle(.plain)
 
             if let nearest {
                 HStack(spacing: 6) {

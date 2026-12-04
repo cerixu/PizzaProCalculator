@@ -9,7 +9,7 @@ struct PizzaLabApp: App {
             MainTabView()
                 .environmentObject(store)
                 .preferredColorScheme(.dark)
-                .tint(Palette.tomato)
+                .tint(Palette.berry)
         }
     }
 }
