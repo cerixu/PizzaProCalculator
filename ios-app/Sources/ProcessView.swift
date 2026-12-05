@@ -356,7 +356,7 @@ struct ProcessView: View {
                     .foregroundStyle(Palette.tomato.opacity(0.075))
                 }
 
-                ForEach(visiblePoints) { point in
+                ForEach(store.batchStarted ? visiblePoints : []) { point in
                     AreaMark(
                         x: .value("Godziny od wyrobienia", point.hour),
                         yStart: .value("Początek", 0),
