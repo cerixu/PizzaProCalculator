@@ -2,6 +2,55 @@ import SwiftUI
 import Charts
 import Combine
 
+private enum FermentationChartRange: String, CaseIterable {
+    case hours24
+    case hours48
+    case all
+
+    var title: String {
+        switch self {
+        case .hours24: "24 h"
+        case .hours48: "48 h"
+        case .all: "Całość"
+        }
+    }
+
+    var limit: Double? {
+        switch self {
+        case .hours24: 24
+        case .hours48: 48
+        case .all: nil
+        }
+    }
+}
+
+private struct ChartNowBadge: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pulsing = false
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Circle()
+                .fill(Palette.tomatoPale)
+                .frame(width: 6, height: 6)
+                .scaleEffect(reduceMotion ? 1 : (pulsing ? 1 : 0.72))
+                .opacity(reduceMotion ? 1 : (pulsing ? 1 : 0.55))
+            Text("TERAZ")
+                .font(.system(size: 9, weight: .heavy, design: .rounded))
+                .tracking(0.8)
+        }
+        .foregroundStyle(Palette.text)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(Palette.surface, in: Capsule())
+        .overlay(Capsule().stroke(Palette.tomatoPale.opacity(0.38), lineWidth: 0.7))
+        .onAppear { pulsing = true }
+        .onChange(of: reduceMotion) { _, value in pulsing = !value }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 1.05).repeatForever(autoreverses: true), value: pulsing)
+        .accessibilityLabel("Aktualny czas")
+    }
+}
+
 struct ProcessView: View {
     @EnvironmentObject private var store: DoughStore
     @State private var showingEvent = false
@@ -12,10 +61,9 @@ struct ProcessView: View {
     @State private var showingDeleteConfirmation = false
     @State private var pendingDeleteID: UUID?
     @State private var advancedPlanOpen = false
-    @State private var refreshDate = Date.now
+    @State private var chartRange: FermentationChartRange = .all
 
     var body: some View {
-        let points = store.forecastPoints
         return ScreenShell(
             section: "Il tempo · 02",
             title: "Fermentacja\nna bieżąco.",
@@ -27,7 +75,9 @@ struct ProcessView: View {
                 recommendationCard
                 actionButtons
                 batchActions
-                fermentationChart(points: points)
+                TimelineView(.periodic(from: .now, by: 60)) { timeline in
+                    fermentationChart(points: store.forecastPoints, refreshedAt: timeline.date)
+                }
                 timeline
                 planEditor
                 modelFootnote
@@ -226,11 +276,18 @@ struct ProcessView: View {
         .padding(.vertical, 4)
     }
 
-    private func fermentationChart(points: [FermentationPoint]) -> some View {
-        let peakPoint = points.first(where: { $0.index >= store.peakLoad })
-        let riskPoint = points.first(where: { $0.index >= store.riskLoad })
-        let chartEnd = max(12, points.last?.hour ?? 24)
-        return VStack(alignment: .leading, spacing: 9) {
+    private func fermentationChart(points: [FermentationPoint], refreshedAt: Date) -> some View {
+        let fullEnd = max(12, points.last?.hour ?? 24)
+        let chartEnd = min(fullEnd, chartRange.limit ?? fullEnd)
+        let visiblePoints = points.filter { $0.hour <= chartEnd }
+        let peakPoint = visiblePoints.first(where: { $0.index >= store.peakLoad })
+        let riskPoint = visiblePoints.first(where: { $0.index >= store.riskLoad })
+        let visibleMaximum = visiblePoints.map(\.index).max() ?? 0
+        let yMaximum = max(16, ceil(max(store.riskLoad, visibleMaximum) * 1.12 / 4) * 4)
+        let yAxisValues = [0.0, store.peakLoad * 0.5, store.peakLoad, store.riskLoad]
+            .filter { $0 <= yMaximum }
+
+        return VStack(alignment: .leading, spacing: 11) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("DZIENNIK + WYKRES").sectionEyebrow()
@@ -244,118 +301,205 @@ struct ProcessView: View {
                     .font(.system(size: 16))
             }
 
+            HStack(spacing: 6) {
+                ForEach(FermentationChartRange.allCases, id: \.rawValue) { range in
+                    Button {
+                        withAnimation(.snappy(duration: 0.28)) {
+                            chartRange = range
+                            selectedHour = nil
+                        }
+                    } label: {
+                        Text(range.title)
+                            .font(.system(size: 11, weight: chartRange == range ? .bold : .medium, design: .rounded))
+                            .foregroundStyle(chartRange == range ? Palette.text : Palette.secondary)
+                            .padding(.horizontal, 11)
+                            .frame(minHeight: 32)
+                            .background(chartRange == range ? Palette.tomato.opacity(0.28) : Palette.surface, in: Capsule())
+                            .overlay(Capsule().stroke(chartRange == range ? Palette.tomatoPale.opacity(0.42) : Palette.line.opacity(0.55), lineWidth: 0.7))
+                    }
+                    .buttonStyle(TactileButtonStyle())
+                    .accessibilityIdentifier("fermentation-chart-range-\(range.rawValue)")
+                    .accessibilityAddTraits(chartRange == range ? .isSelected : [])
+                }
+
+                Spacer(minLength: 2)
+
+                Button {
+                    withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
+                        chartRange = .all
+                        selectedHour = min(fullEnd, max(0, store.elapsedHours))
+                    }
+                } label: {
+                    Label("Teraz", systemImage: "scope")
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .foregroundStyle(Palette.tomatoPale)
+                        .padding(.horizontal, 10)
+                        .frame(minHeight: 32)
+                        .background(Palette.tomato.opacity(0.13), in: Capsule())
+                        .overlay(Capsule().stroke(Palette.tomatoPale.opacity(0.28), lineWidth: 0.7))
+                }
+                .buttonStyle(TactileButtonStyle())
+                .disabled(!store.batchStarted)
+                .opacity(store.batchStarted ? 1 : 0.42)
+                .accessibilityIdentifier("fermentation-chart-now")
+            }
+
             Chart {
                 if store.batchStarted, let peakPoint, let riskPoint {
                     RectangleMark(
                         xStart: .value("Szczyt", peakPoint.hour),
-                        xEnd: .value("Ryzyko", max(peakPoint.hour + 0.2, riskPoint.hour)),
+                        xEnd: .value("Ryzyko", max(peakPoint.hour + 0.25, riskPoint.hour)),
                         yStart: .value("Dół", 0),
-                        yEnd: .value("Wierzch", 22)
+                        yEnd: .value("Górna granica", yMaximum)
                     )
-                    .foregroundStyle(Palette.tomato.opacity(0.10))
+                    .foregroundStyle(Palette.tomato.opacity(0.075))
                 }
-                ForEach(points) { point in
+
+                ForEach(visiblePoints) { point in
                     AreaMark(
                         x: .value("Godziny od wyrobienia", point.hour),
                         yStart: .value("Początek", 0),
-                        yEnd: .value("Postęp fermentacji", min(22, point.index))
+                        yEnd: .value("Postęp fermentacji", min(yMaximum, point.index)),
+                        series: .value("Odcinek", point.projected ? "Prognoza" : "Zapis")
                     )
-                    .foregroundStyle(LinearGradient(
-                        colors: [Palette.basil.opacity(0.23), Palette.gold.opacity(0.10), Palette.tomato.opacity(0.08)],
-                        startPoint: .top, endPoint: .bottom
-                    ))
+                    .foregroundStyle(point.projected ? Palette.gold.opacity(0.12) : Palette.basil.opacity(0.16))
                     .interpolationMethod(.catmullRom)
 
                     LineMark(
                         x: .value("Godziny od wyrobienia", point.hour),
-                        y: .value("Postęp fermentacji", min(22, point.index)),
+                        y: .value("Postęp fermentacji", min(yMaximum, point.index)),
                         series: .value("Rodzaj", point.projected ? "Prognoza" : "Rzeczywiste")
                     )
-                    .lineStyle(StrokeStyle(lineWidth: point.projected ? 2 : 2.8, lineCap: .round, dash: point.projected ? [5, 4] : []))
+                    .lineStyle(StrokeStyle(lineWidth: point.projected ? 2.2 : 2.9, lineCap: .round, dash: point.projected ? [5, 4] : []))
                     .foregroundStyle(point.projected ? Palette.gold : Palette.basil)
                     .interpolationMethod(.catmullRom)
                 }
+
                 if let mix = store.mixEvent {
                     ForEach(store.events.filter { $0.date >= mix.date && $0.date <= .now }) { event in
                         let hour = max(0, event.date.timeIntervalSince(mix.date) / 3600)
-                        PointMark(
-                            x: .value("Etap zapisany", hour),
-                            y: .value("Fermentacja przy etapie", min(22, store.currentLoadAt(hour: hour)))
-                        )
-                        .symbolSize(event.stage == .measurement ? 28 : 48)
-                        .foregroundStyle(event.stage == .measurement ? Palette.gold : Palette.basil)
+                        if hour <= chartEnd {
+                            PointMark(
+                                x: .value("Etap zapisany", hour),
+                                y: .value("Fermentacja przy etapie", min(yMaximum, store.currentLoadAt(hour: hour)))
+                            )
+                            .symbolSize(event.stage == .measurement ? 34 : 58)
+                            .foregroundStyle(event.stage == .measurement ? Palette.gold : Palette.basil)
+                        }
                     }
                 }
+
                 RuleMark(y: .value("Szczyt modelu", store.peakLoad))
-                    .lineStyle(StrokeStyle(lineWidth: 0.8, dash: [3, 4]))
+                    .lineStyle(StrokeStyle(lineWidth: 0.9, dash: [3, 4]))
                     .foregroundStyle(Palette.dough.opacity(0.52))
                     .annotation(position: .top, alignment: .trailing) {
                         Text("100% · SZCZYT")
-                            .font(.system(size: 11, weight: .medium, design: .rounded))
+                            .font(.system(size: 9, weight: .bold, design: .rounded))
+                            .tracking(0.5)
                             .foregroundStyle(Palette.dough)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 4)
                             .background(Palette.surface.opacity(0.94), in: Capsule())
                     }
+
                 if store.batchStarted, let peakPoint {
                     PointMark(
                         x: .value("Szczyt", peakPoint.hour),
                         y: .value("Szczyt", store.peakLoad)
                     )
-                    .symbolSize(62)
+                    .symbolSize(72)
                     .foregroundStyle(Palette.dough)
                 }
+
                 if store.batchStarted, let riskPoint {
                     RuleMark(y: .value("Ryzyko przefermentowania", store.riskLoad))
-                        .lineStyle(StrokeStyle(lineWidth: 0.8, dash: [2, 4]))
-                        .foregroundStyle(Palette.tomatoPale.opacity(0.68))
+                        .lineStyle(StrokeStyle(lineWidth: 0.9, dash: [2, 4]))
+                        .foregroundStyle(Palette.tomatoPale.opacity(0.78))
+                        .annotation(position: .top, alignment: .leading) {
+                            Text("RYZYKO")
+                                .font(.system(size: 9, weight: .bold, design: .rounded))
+                                .tracking(0.5)
+                                .foregroundStyle(Palette.tomatoPale)
+                        }
                     PointMark(
                         x: .value("Początek ryzyka", riskPoint.hour),
                         y: .value("Ryzyko", store.riskLoad)
                     )
-                    .symbolSize(58)
+                    .symbolSize(64)
                     .foregroundStyle(Palette.tomatoPale)
                 }
-                if store.batchStarted {
+
+                if store.batchStarted, store.elapsedHours <= chartEnd {
                     RuleMark(x: .value("Teraz", store.elapsedHours))
                         .lineStyle(StrokeStyle(lineWidth: 1.2, dash: [3, 3]))
                         .foregroundStyle(Palette.tomatoPale.opacity(0.9))
                     PointMark(
                         x: .value("Teraz", store.elapsedHours),
-                        y: .value("Aktualny model", min(22, store.currentLoad))
+                        y: .value("Aktualny model", min(yMaximum, store.currentLoad))
                     )
-                    .symbolSize(72)
+                    .symbolSize(76)
                     .foregroundStyle(Palette.text)
+                    .annotation(position: .top, spacing: 7) {
+                        ChartNowBadge()
+                    }
                 }
-                if let selectedHour {
+
+                if let selectedHour, selectedHour <= chartEnd {
+                    let selectedLoad = selectedHour <= store.elapsedHours
+                        ? store.currentLoadAt(hour: selectedHour)
+                        : store.projectedLoadAt(hour: selectedHour)
                     RuleMark(x: .value("Wybrany czas", selectedHour))
-                        .lineStyle(StrokeStyle(lineWidth: 1.3))
-                        .foregroundStyle(Palette.text)
-                }
-            }
-            .chartXScale(domain: 0...chartEnd)
-            .chartYScale(domain: 0...22)
-            .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 5)) { value in
-                    AxisGridLine().foregroundStyle(Palette.line.opacity(0.55))
-                    AxisValueLabel {
-                        if let hours = value.as(Double.self) {
-                            Text("\(Int(hours)) h").foregroundStyle(Palette.muted)
-                        }
+                        .lineStyle(StrokeStyle(lineWidth: 1.4))
+                        .foregroundStyle(Palette.text.opacity(0.8))
+                    PointMark(
+                        x: .value("Wybrany czas", selectedHour),
+                        y: .value("Wartość w wybranym czasie", min(yMaximum, selectedLoad))
+                    )
+                    .symbolSize(104)
+                    .foregroundStyle(Palette.text)
+                    .annotation(position: .top, spacing: 7) {
+                        Text(durationLabel(selectedHour))
+                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .foregroundStyle(Palette.background)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 5)
+                            .background(Palette.text, in: Capsule())
                     }
                 }
             }
-            .chartYAxis {
-                AxisMarks(position: .leading, values: [0.0, 6.0, 12.0, 18.0]) { value in
-                    AxisGridLine().foregroundStyle(Palette.line.opacity(0.42))
+            .chartXScale(domain: 0...chartEnd)
+            .chartYScale(domain: 0...yMaximum)
+            .chartXAxis {
+                AxisMarks(values: .automatic(desiredCount: chartEnd <= 24 ? 5 : 6)) { value in
+                    AxisGridLine().foregroundStyle(Palette.line.opacity(0.55))
                     AxisValueLabel {
-                        if let index = value.as(Double.self) {
-                            Text(index == 0 ? "0" : "\(Int(index / store.peakLoad * 100))%")
+                        if let hours = value.as(Double.self) {
+                            Text("\(Int(hours)) h")
                                 .font(.system(size: 10, weight: .medium, design: .rounded))
                                 .foregroundStyle(Palette.muted)
                         }
                     }
                 }
+            }
+            .chartYAxis {
+                AxisMarks(position: .leading, values: yAxisValues) { value in
+                    AxisGridLine().foregroundStyle(Palette.line.opacity(0.42))
+                    AxisValueLabel {
+                        if let index = value.as(Double.self) {
+                            Text(index == 0 ? "0" : "\(Int((index / store.peakLoad * 100).rounded()))%")
+                                .font(.system(size: 10, weight: .medium, design: .rounded))
+                                .foregroundStyle(Palette.muted)
+                        }
+                    }
+                }
+            }
+            .chartPlotStyle { plot in
+                plot
+                    .background(Palette.surface.opacity(0.28))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .stroke(Palette.line.opacity(0.42), lineWidth: 0.7)
+                    }
             }
             .chartOverlay { proxy in
                 GeometryReader { geometry in
@@ -363,23 +507,27 @@ struct ProcessView: View {
                         .fill(.clear)
                         .contentShape(Rectangle())
                         .gesture(
-                            SpatialTapGesture()
-                                .onEnded { value in
+                            DragGesture(minimumDistance: 0)
+                                .onChanged { value in
                                     guard let plotFrame = proxy.plotFrame else { return }
                                     let plotRect = geometry[plotFrame]
-                                    guard plotRect.contains(value.location) else { return }
-                                    let plotOrigin = plotRect.origin
-                                    let x = value.location.x - plotOrigin.x
+                                    guard plotRect.insetBy(dx: -8, dy: 0).contains(value.location) else { return }
+                                    let x = min(plotRect.width, max(0, value.location.x - plotRect.minX))
                                     guard let hour: Double = proxy.value(atX: x) else { return }
-                                    let snapped = (hour * 4).rounded() / 4
-                                    withAnimation(.easeOut(duration: 0.16)) {
-                                        selectedHour = min(chartEnd, max(0, snapped))
+                                    let snapped = min(chartEnd, max(0, (hour * 4).rounded() / 4))
+                                    if selectedHour != snapped {
+                                        withAnimation(.snappy(duration: 0.16)) {
+                                            selectedHour = snapped
+                                        }
                                     }
                                 }
                         )
                 }
             }
-            .frame(height: 198)
+            .frame(height: 226)
+            .accessibilityLabel("Wykres fermentacji. Dotknij lub przesuwaj palcem, aby wybrać czas.")
+            .animation(.easeInOut(duration: 0.55), value: store.currentLoad)
+            .animation(.snappy(duration: 0.35), value: store.events.count)
 
             HStack(spacing: 10) {
                 LegendDot(color: Palette.basil, title: "zapis")
@@ -388,25 +536,28 @@ struct ProcessView: View {
                 LegendDot(color: Palette.tomatoPale, title: "ryzyko")
                 LegendDot(color: Palette.text, title: "teraz")
             }
-            .font(.system(size: 11, design: .rounded))
+            .font(.system(size: 10, design: .rounded))
 
-            Text("Aktualizacja wskazówek · \(refreshDate.formatted(date: .omitted, time: .shortened))")
-                .font(.system(size: 11, design: .rounded))
+            Text("Przeliczono · \(refreshedAt.formatted(date: .omitted, time: .shortened)) · punkt co 15 min")
+                .font(.system(size: 10, design: .rounded))
                 .foregroundStyle(Palette.muted)
 
-            if let selectedHour {
-                let load = selectedHour <= store.elapsedHours ? store.currentLoadAt(hour: selectedHour) : store.projectedLoadAt(hour: selectedHour)
+            if let selectedHour, selectedHour <= chartEnd {
+                let load = selectedHour <= store.elapsedHours
+                    ? store.currentLoadAt(hour: selectedHour)
+                    : store.projectedLoadAt(hour: selectedHour)
                 selectedPointCard(hour: selectedHour, load: load, maxHour: chartEnd)
                     .transition(.opacity.combined(with: .move(edge: .top)))
             } else {
-                Text(store.batchStarted ? "Dotknij wykresu, aby wybrać czas. Potem koryguj co 15 minut." : "Po zapisaniu wyrobienia wykres zacznie pokazywać czas i prognozę.")
+                Text(store.batchStarted ? "Przeciągnij palcem po wykresie, aby sprawdzić konkretny moment. Krok odczytu: 15 minut." : "Po zapisaniu wyrobienia wykres zacznie pokazywać czas i prognozę.")
                     .font(.system(size: 11, design: .rounded))
                     .foregroundStyle(Palette.secondary)
                     .padding(.top, 1)
             }
         }
         .labCard(padding: 15)
-        .animation(.easeOut(duration: 0.18), value: selectedHour)
+        .animation(.easeOut(duration: 0.2), value: selectedHour)
+        .sensoryFeedback(.selection, trigger: chartRange)
     }
 
     private var timeline: some View {
