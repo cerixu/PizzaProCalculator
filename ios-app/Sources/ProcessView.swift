@@ -108,9 +108,6 @@ struct ProcessView: View {
         } message: {
             Text("Wpis zniknie z dziennika i z obliczeń wykresu.")
         }
-        .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { _ in
-            refreshDate = .now
-        }
     }
 
     private var batchSummary: some View {
