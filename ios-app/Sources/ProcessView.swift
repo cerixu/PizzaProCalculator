@@ -281,7 +281,11 @@ struct ProcessView: View {
         let riskPoint = visiblePoints.first(where: { $0.index >= store.riskLoad })
         let visibleMaximum = visiblePoints.map(\.index).max() ?? 0
         let yMaximum = max(16, ceil(max(store.riskLoad, visibleMaximum) * 1.12 / 4) * 4)
-        let yAxisValues = [0.0, store.peakLoad * 0.5, store.peakLoad, store.riskLoad]
+        // Keep axis ticks regular and readable. Risk is shown by its own rule,
+        // never as an irregular tick that can crowd the 100% peak label.
+        let highestAxisPercent = Int(ceil(yMaximum / max(store.peakLoad, 0.001) * 100 / 50) * 50)
+        let yAxisValues = stride(from: 0, through: highestAxisPercent, by: 50)
+            .map { Double($0) / 100 * store.peakLoad }
             .filter { $0 <= yMaximum }
 
         return VStack(alignment: .leading, spacing: 11) {
@@ -386,18 +390,20 @@ struct ProcessView: View {
                     }
                 }
 
-                RuleMark(y: .value("Szczyt modelu", store.peakLoad))
-                    .lineStyle(StrokeStyle(lineWidth: 0.9, dash: [3, 4]))
-                    .foregroundStyle(Palette.dough.opacity(0.52))
-                    .annotation(position: .top, alignment: .trailing) {
-                        Text("100% · SZCZYT")
-                            .font(.system(size: 9, weight: .bold, design: .rounded))
-                            .tracking(0.5)
-                            .foregroundStyle(Palette.dough)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 4)
-                            .background(Palette.surface.opacity(0.94), in: Capsule())
-                    }
+                if store.batchStarted {
+                    RuleMark(y: .value("Szczyt modelu", store.peakLoad))
+                        .lineStyle(StrokeStyle(lineWidth: 0.9, dash: [3, 4]))
+                        .foregroundStyle(Palette.dough.opacity(0.52))
+                        .annotation(position: .top, alignment: .trailing) {
+                            Text("100% · SZCZYT")
+                                .font(.system(size: 9, weight: .bold, design: .rounded))
+                                .tracking(0.5)
+                                .foregroundStyle(Palette.dough)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 4)
+                                .background(Palette.surface.opacity(0.94), in: Capsule())
+                        }
+                }
 
                 if store.batchStarted, let peakPoint {
                     PointMark(
@@ -496,6 +502,15 @@ struct ProcessView: View {
                     .overlay {
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .stroke(Palette.line.opacity(0.42), lineWidth: 0.7)
+                    }
+                    .overlay {
+                        if !store.batchStarted {
+                            Text("Zapisz wyrobienie, aby rozpocząć wykres")
+                                .font(.system(size: 11, weight: .medium, design: .rounded))
+                                .foregroundStyle(Palette.muted)
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal, 14)
+                        }
                     }
             }
             .chartOverlay { proxy in
