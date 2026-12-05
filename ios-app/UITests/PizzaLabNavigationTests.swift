@@ -39,4 +39,29 @@ final class PizzaLabNavigationTests: XCTestCase {
         doneButton.tap()
         XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 1))
     }
+
+    @MainActor
+    func testFermentationChartRangeControlsCanBeChanged() throws {
+        let app = XCUIApplication()
+        app.launch()
+
+        let fermentationTab = app.buttons["main-tab-Fermentacja"]
+        XCTAssertTrue(fermentationTab.waitForExistence(timeout: 8))
+        fermentationTab.tap()
+
+        let range24 = app.buttons["fermentation-chart-range-hours24"]
+        let range48 = app.buttons["fermentation-chart-range-hours48"]
+        let rangeAll = app.buttons["fermentation-chart-range-all"]
+        XCTAssertTrue(range24.waitForExistence(timeout: 8))
+        XCTAssertTrue(range48.exists)
+        XCTAssertTrue(rangeAll.exists)
+
+        range24.tap()
+        XCTAssertTrue(range24.isSelected)
+        range48.tap()
+        XCTAssertTrue(range48.isSelected)
+        rangeAll.tap()
+        XCTAssertTrue(rangeAll.isSelected)
+    }
+
 }
