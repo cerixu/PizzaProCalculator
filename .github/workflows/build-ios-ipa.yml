@@ -54,10 +54,13 @@ jobs:
             CODE_SIGNING_ALLOWED=NO
 
       - name: Build IPA
+        id: build_ipa
+        if: always()
         working-directory: ios-app
         run: zsh build-ipa.sh
 
       - name: Upload downloadable build artifact
+        if: always() && steps.build_ipa.outcome == 'success'
         uses: actions/upload-artifact@v6
         with:
           name: PizzaLab-unsigned-IPA
