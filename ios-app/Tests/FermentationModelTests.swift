@@ -103,6 +103,37 @@ final class FermentationModelTests: XCTestCase {
         XCTAssertEqual(plan.fridgeTemp, -5)
     }
 
+    @MainActor func testBulkRestIsAStateAndNextRecordedStageIsBalling() {
+        let store = DoughStore()
+        store.recipe = DoughRecipe()
+        store.plan = FermentationPlan()
+        store.plan.bulkMinutes = 60
+        store.events = [
+            DoughEvent(stage: .mix, date: .now.addingTimeInterval(-15 * 60), doughTemp: 23, environmentTemp: 21)
+        ]
+
+        XCTAssertEqual(store.recommendation.title, "Masa odpoczywa na blacie")
+        XCTAssertEqual(store.recommendation.nextStage, .measurement)
+
+        store.events[0].date = .now.addingTimeInterval(-75 * 60)
+        XCTAssertEqual(store.recommendation.title, "Masa odpoczywa na blacie")
+        XCTAssertEqual(store.recommendation.nextStage, .ball)
+    }
+
+    @MainActor func testBallingAndBoxRestAreSeparateRecordedStages() {
+        let store = DoughStore()
+        store.recipe = DoughRecipe()
+        store.plan = FermentationPlan()
+        let start = Date.now.addingTimeInterval(-3 * 3600)
+        store.events = [
+            DoughEvent(stage: .mix, date: start, doughTemp: 23, environmentTemp: 21),
+            DoughEvent(stage: .ball, date: start.addingTimeInterval(60 * 60), doughTemp: 22, environmentTemp: 21)
+        ]
+
+        XCTAssertEqual(store.latestCoreEvent?.stage, .ball)
+        XCTAssertEqual(store.recommendation.nextStage, .ballRest)
+    }
+
     @MainActor
     private func makeStore(leavenPercent: Double, fridgeTemperature: Double) -> DoughStore {
         let store = DoughStore()
