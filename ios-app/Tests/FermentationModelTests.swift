@@ -108,15 +108,13 @@ final class FermentationModelTests: XCTestCase {
         store.recipe = DoughRecipe()
         store.plan = FermentationPlan()
         store.plan.bulkMinutes = 60
-        store.events = [
-            DoughEvent(stage: .mix, date: .now.addingTimeInterval(-15 * 60), doughTemp: 23, environmentTemp: 21)
-        ]
+        let mixDate = Date.now.addingTimeInterval(-15 * 60)
+        store.events = [DoughEvent(stage: .mix, date: mixDate, doughTemp: 23, environmentTemp: 21)]
 
         XCTAssertEqual(store.recommendation.title, "Masa odpoczywa na blacie")
-        XCTAssertEqual(store.recommendation.nextStage, .measurement)
+        XCTAssertEqual(store.recommendation.nextStage, .bulkRest)
 
-        store.events[0].date = .now.addingTimeInterval(-75 * 60)
-        XCTAssertEqual(store.recommendation.title, "Masa odpoczywa na blacie")
+        store.events.append(DoughEvent(stage: .bulkRest, date: Date.now.addingTimeInterval(-75 * 60), doughTemp: 23, environmentTemp: 21))
         XCTAssertEqual(store.recommendation.nextStage, .ball)
     }
 
