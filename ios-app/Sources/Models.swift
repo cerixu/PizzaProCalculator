@@ -148,24 +148,24 @@ enum DoughStage: String, CaseIterable, Identifiable, Codable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .mix: "Wyrobienie zakończone"
-        case .bulkEnd: "Odpoczynek masy zakończony"
+        case .mix: "Zakończono wyrabianie"
+        case .bulkEnd: "Masa odpoczywa na blacie"
         case .ball: "Kulkowanie"
         case .ballRest: "Kulki w kuwecie poza lodówką"
-        case .fridge: "Włożenie kulek do lodówki"
-        case .takeout: "Wyjęcie kulek z lodówki"
+        case .fridge: "Kulki w kuwecie w lodówce"
+        case .takeout: "Wyciągnięcie z lodówki przed wypiekiem"
         case .bake: "Wypiek"
         case .measurement: "Pomiar / obserwacja"
         }
     }
     var short: String {
         switch self {
-        case .mix: "Wyrobienie"
-        case .bulkEnd: "Koniec odpoczynku masy"
+        case .mix: "Koniec wyrabiania"
+        case .bulkEnd: "Masa na blacie"
         case .ball: "Kulkowanie"
-        case .ballRest: "Kulki w kuwecie · poza lodówką"
-        case .fridge: "Do lodówki"
-        case .takeout: "Wyjęcie z lodówki"
+        case .ballRest: "Kulki poza lodówką"
+        case .fridge: "Kulki w lodówce"
+        case .takeout: "Wyjęcie przed wypiekiem"
         case .bake: "Wypiek"
         case .measurement: "Pomiar"
         }
@@ -399,7 +399,7 @@ final class DoughStore: ObservableObject {
     }
 
     var latestCoreEvent: DoughEvent? {
-        events.sorted(by: { $0.date < $1.date }).last(where: { $0.stage != .measurement })
+        events.sorted(by: { $0.date < $1.date }).last(where: { $0.stage != .measurement && $0.stage != .bulkEnd })
     }
     var sortedEvents: [DoughEvent] { events.sorted(by: { $0.date > $1.date }) }
     var mixEvent: DoughEvent? { events.filter { $0.stage == .mix }.max(by: { $0.date < $1.date }) }
@@ -508,13 +508,12 @@ final class DoughStore: ObservableObject {
                 return .init(title: "Masa odpoczywa", message: "Zostaw ją przykrytą. Orientacyjnie zostało \(Int(ceil(left * 60))) min, ale możesz zapisać kolejny pomiar, gdy sprawdzisz ciasto.", detail: "Jeśli odpoczynek się wydłuży, nie cofaj godziny wyrobienia i nie dosypuj drożdży.", nextStage: .measurement, status: .waiting)
             }
             let warm = thermalState(at: .now).doughTemp >= 26
-            return .init(title: "Sprawdź masę przed kulkowaniem", message: "Jeśli jest rozluźniona i sprężysta, zakończ odpoczynek i zapisz ten moment. Jeśli nadal stawia opór, odczekaj 10–15 min i sprawdź ponownie.", detail: warm ? "Ciasto jest ciepłe; po kulkowaniu będzie pracować szybciej. Kontroluj wzrost częściej." : "Oceniaj rozciągliwość i napięcie, nie sam zegar.", nextStage: .bulkEnd, status: warm ? .caution : .ready)
+            return .init(title: "Masa odpoczywa na blacie", message: "Zostaw ciasto przykryte w temperaturze kuchni. Po zaplanowanym odpoczynku podziel je i przejdź do kulkowania.", detail: "Czas odpoczynku: \(Int(plan.bulkMinutes)) min. To etap przed kulkowaniem — nie oznaczamy go jako zakończonego osobnym wpisem.", nextStage: .ball, status: warm ? .caution : .ready)
         case .bulkEnd:
-            let panStyle = recipe.style.isPanStyle
-            return .init(title: panStyle ? "Przygotuj blachę" : "Podziel i zaokrąglij", message: panStyle ? "Przenieś ciasto do naoliwionej kuwety lub blachy. Nie musisz formować kulek do pizzy z blachy." : "Podziel masę i zaokrąglij porcje. Zapisz temperaturę oraz to, czy ciasto trzyma kształt.", detail: panStyle ? "Przykryj pojemnik. Możesz dać ciastu odpocząć poza lodówką albo schłodzić je wcześniej." : "Po kulkowaniu kulki leżą przykryte w kuwecie, nie luzem na blacie.", nextStage: .ball, status: .ready)
+            return .init(title: "Masa odpoczywa na blacie", message: "To starszy zapis etapu. Kontynuuj od kulkowania, a następnie przełóż kulki do kuwety.", detail: "Nowe partie nie zapisują już osobnego etapu zakończenia odpoczynku.", nextStage: .ball, status: .ready)
         case .ball:
             let panStyle = recipe.style.isPanStyle
-            return .init(title: panStyle ? "Ciasto jest w kuwecie lub blaszce" : "Kulki są w zamkniętej kuwecie", message: "Trzymaj ciasto przykryte poza lodówką. Wróć, gdy będziesz mogła je sprawdzić; zapisz temperaturę i wygląd.", detail: "W \(Int(plan.roomTemp))°C plan orientacyjny to około \(Int(plan.ballRoomHours)) h. Rzeczywisty wzrost ma pierwszeństwo przed zegarem.", nextStage: .ballRest, status: .waiting)
+            return .init(title: panStyle ? "Ciasto w kuwecie poza lodówką" : "Kulki w kuwecie poza lodówką", message: "Trzymaj pojemnik przykryty w temperaturze kuchni. Wróć, gdy ciasto będzie gotowe do chłodzenia.", detail: "W \(Int(plan.roomTemp))°C plan orientacyjny to około \(Int(plan.ballRoomHours)) h. Rzeczywisty wzrost ma pierwszeństwo przed zegarem.", nextStage: .ballRest, status: .waiting)
         case .ballRest:
             let roomReading = events
                 .filter { $0.date >= last.date && $0.date <= .now && $0.environmentTemp != nil }
@@ -590,7 +589,7 @@ final class DoughStore: ObservableObject {
         // Durations begin from the actual logged stage; forecast starts now.
         let futureStages: [(DoughStage, Double, Double)] = {
             switch last.stage {
-            case .mix: return [(.bulkEnd, max(0, plan.bulkMinutes / 60 - lastAge), plan.roomTemp), (.ball, 0, plan.roomTemp), (.ballRest, plan.ballRoomHours, plan.roomTemp), (.fridge, plan.fridgeHours, plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
+            case .mix: return [(.mix, max(0, plan.bulkMinutes / 60 - lastAge), plan.roomTemp), (.ball, 0, plan.roomTemp), (.ballRest, plan.ballRoomHours, plan.roomTemp), (.fridge, plan.fridgeHours, plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
             case .bulkEnd: return [(.ball, 0, plan.roomTemp), (.ballRest, plan.ballRoomHours, plan.roomTemp), (.fridge, plan.fridgeHours, plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
             case .ball: return [(.ballRest, plan.ballRoomHours, plan.roomTemp), (.fridge, plan.fridgeHours, plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
             case .ballRest: return [(.fridge, plan.fridgeHours, plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
@@ -722,7 +721,7 @@ final class DoughStore: ObservableObject {
         recipe.sanitize()
         plan = saved.plan
         plan.sanitize()
-        events = saved.events.map { event in
+        events = saved.events.filter { $0.stage != .bulkEnd }.map { event in
             var clean = event
             if let value = clean.doughTemp, !value.isFinite || !(0...45).contains(value) { clean.doughTemp = nil }
             if let value = clean.environmentTemp, !value.isFinite || !(-10...50).contains(value) { clean.environmentTemp = nil }
