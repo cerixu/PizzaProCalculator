@@ -505,7 +505,7 @@ final class DoughStore: ObservableObject {
         case .mix:
             let left = plan.bulkMinutes / 60 - elapsed
             if left > 0.02 {
-                return .init(title: "Masa odpoczywa", message: "Zostaw ją przykrytą. Orientacyjnie zostało \(Int(ceil(left * 60))) min, ale możesz zapisać kolejny pomiar, gdy sprawdzisz ciasto.", detail: "Jeśli odpoczynek się wydłuży, nie cofaj godziny wyrobienia i nie dosypuj drożdży.", nextStage: .measurement, status: .waiting)
+                return .init(title: "Masa odpoczywa na blacie", message: "Zostaw ciasto przykryte w temperaturze kuchni. Orientacyjnie zostało \(Int(ceil(left * 60))) min do kulkowania.", detail: "Odpoczynek na blacie liczymy od zakończenia wyrabiania. Nie zapisujemy osobnego etapu „odpoczynek zakończony”.", nextStage: .measurement, status: .waiting)
             }
             let warm = thermalState(at: .now).doughTemp >= 26
             return .init(title: "Masa odpoczywa na blacie", message: "Zostaw ciasto przykryte w temperaturze kuchni. Po zaplanowanym odpoczynku podziel je i przejdź do kulkowania.", detail: "Czas odpoczynku: \(Int(plan.bulkMinutes)) min. To etap przed kulkowaniem — nie oznaczamy go jako zakończonego osobnym wpisem.", nextStage: .ball, status: warm ? .caution : .ready)
