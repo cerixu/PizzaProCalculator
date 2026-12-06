@@ -160,12 +160,12 @@ enum DoughStage: String, CaseIterable, Identifiable, Codable {
     }
     var short: String {
         switch self {
-        case .mix: "Koniec wyrabiania"
-        case .bulkEnd: "Masa na blacie"
+        case .mix: "Zakończono wyrabianie"
+        case .bulkEnd: "Masa odpoczywa na blacie"
         case .ball: "Kulkowanie"
-        case .ballRest: "Kulki poza lodówką"
-        case .fridge: "Kulki w lodówce"
-        case .takeout: "Wyjęcie przed wypiekiem"
+        case .ballRest: "Kulki w kuwecie poza lodówką"
+        case .fridge: "Kulki w kuwecie w lodówce"
+        case .takeout: "Wyciągnięcie z lodówki przed wypiekiem"
         case .bake: "Wypiek"
         case .measurement: "Pomiar"
         }
@@ -174,8 +174,8 @@ enum DoughStage: String, CaseIterable, Identifiable, Codable {
         switch (self, style.isPanStyle) {
         case (.ball, true): "Przełożenie ciasta do blachy"
         case (.ballRest, true): "Ciasto w kuwecie / blaszce poza lodówką"
-        case (.fridge, true): "Włożenie ciasta do lodówki"
-        case (.takeout, true): "Wyjęcie ciasta z lodówki"
+        case (.fridge, true): "Ciasto w kuwecie w lodówce"
+        case (.takeout, true): "Wyciągnięcie ciasta z lodówki przed wypiekiem"
         default: title
         }
     }
