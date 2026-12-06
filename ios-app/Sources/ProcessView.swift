@@ -928,7 +928,7 @@ struct EventEntrySheet: View {
             Form {
                 Section {
                     Picker("Etap", selection: $stage) {
-                        ForEach(DoughStage.allCases.filter { $0 != .measurement }) { item in
+                        ForEach(DoughStage.allCases.filter { $0 != .measurement && $0 != .bulkEnd }) { item in
                             Text(item.title(for: store.recipe.style)).tag(item)
                         }
                         Text(DoughStage.measurement.title).tag(DoughStage.measurement)
