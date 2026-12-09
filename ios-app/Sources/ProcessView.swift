@@ -67,7 +67,7 @@ struct ProcessView: View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(spacing: 0) {
                 SummaryMetric(title: "NASTAW", value: store.recipe.style.isPanStyle ? "\(store.recipe.count) × \(Int(store.recipe.ballWeight)) g / blacha" : "\(store.recipe.count) × \(Int(store.recipe.ballWeight)) g")
-                SummaryMetric(title: "WYROBIONO", value: store.mixEvent.map { $0.date.formatted(date: .omitted, time: .shortened) } ?? "czeka")
+                SummaryMetric(title: "START FERMENTACJI", value: store.mixEvent.map { $0.date.formatted(date: .omitted, time: .shortened) } ?? "czeka")
                 SummaryMetric(title: "POSTĘP", value: store.batchStarted ? "\(Int(store.fermentationPercent))%" : "—")
             }
             Text(store.recipe.name.isEmpty ? "Moje ciasto" : store.recipe.name)
@@ -256,7 +256,7 @@ struct ProcessView: View {
                 }
                 ForEach(points) { point in
                     AreaMark(
-                        x: .value("Godziny od wyrobienia", point.hour),
+                        x: .value("Godziny od startu fermentacji", point.hour),
                         yStart: .value("Początek", 0),
                         yEnd: .value("Postęp fermentacji", min(22, point.index))
                     )
@@ -267,7 +267,7 @@ struct ProcessView: View {
                     .interpolationMethod(.catmullRom)
 
                     LineMark(
-                        x: .value("Godziny od wyrobienia", point.hour),
+                        x: .value("Godziny od startu fermentacji", point.hour),
                         y: .value("Postęp fermentacji", min(22, point.index)),
                         series: .value("Rodzaj", point.projected ? "Prognoza" : "Rzeczywiste")
                     )
