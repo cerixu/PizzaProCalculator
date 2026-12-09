@@ -144,12 +144,15 @@ struct Flour: Identifiable, Codable, Hashable {
 }
 
 enum DoughStage: String, CaseIterable, Identifiable, Codable {
-    case mix, bulkEnd, ball, ballRest, fridge, takeout, bake, measurement
+    case autolyse, mix, bulkEnd, benchStart, benchEnd, ball, ballRest, fridge, takeout, bake, measurement
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .mix: "Wyrobienie zakończone"
-        case .bulkEnd: "Odpoczynek masy zakończony"
+        case .autolyse: "Mąka + woda · autoliza"
+        case .mix: "Dodanie drożdży / zakwasu i soli"
+        case .bulkEnd: "Koniec odpoczynku w dzieży"
+        case .benchStart: "Przeniesienie ciasta na blat"
+        case .benchEnd: "Koniec odpoczynku na blacie"
         case .ball: "Kulkowanie"
         case .ballRest: "Kulki w kuwecie poza lodówką"
         case .fridge: "Włożenie kulek do lodówki"
@@ -160,8 +163,11 @@ enum DoughStage: String, CaseIterable, Identifiable, Codable {
     }
     var short: String {
         switch self {
-        case .mix: "Wyrobienie"
-        case .bulkEnd: "Koniec odpoczynku masy"
+        case .autolyse: "Autoliza · mąka + woda"
+        case .mix: "Dodanie zaczynu i soli"
+        case .bulkEnd: "Koniec odpoczynku w dzieży"
+        case .benchStart: "Na blat"
+        case .benchEnd: "Koniec odpoczynku na blacie"
         case .ball: "Kulkowanie"
         case .ballRest: "Kulki w kuwecie · poza lodówką"
         case .fridge: "Do lodówki"
@@ -320,7 +326,9 @@ extension DoughRecipe {
 }
 
 struct FermentationPlan: Codable, Equatable {
+    var autolyseMinutes: Double = 30
     var bulkMinutes: Double = 30
+    var benchMinutes: Double = 30
     var ballRoomHours: Double = 3
     var fridgeHours: Double = 48
     var finalHours: Double = 2
@@ -328,12 +336,33 @@ struct FermentationPlan: Codable, Equatable {
     var fridgeTemp: Double = 4
     var mixTemp: Double = 23
 
+    private enum CodingKeys: String, CodingKey {
+        case autolyseMinutes, bulkMinutes, benchMinutes, ballRoomHours, fridgeHours, finalHours, roomTemp, fridgeTemp, mixTemp
+    }
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        autolyseMinutes = try values.decodeIfPresent(Double.self, forKey: .autolyseMinutes) ?? 30
+        bulkMinutes = try values.decodeIfPresent(Double.self, forKey: .bulkMinutes) ?? 30
+        benchMinutes = try values.decodeIfPresent(Double.self, forKey: .benchMinutes) ?? 30
+        ballRoomHours = try values.decodeIfPresent(Double.self, forKey: .ballRoomHours) ?? 3
+        fridgeHours = try values.decodeIfPresent(Double.self, forKey: .fridgeHours) ?? 48
+        finalHours = try values.decodeIfPresent(Double.self, forKey: .finalHours) ?? 2
+        roomTemp = try values.decodeIfPresent(Double.self, forKey: .roomTemp) ?? 21
+        fridgeTemp = try values.decodeIfPresent(Double.self, forKey: .fridgeTemp) ?? 4
+        mixTemp = try values.decodeIfPresent(Double.self, forKey: .mixTemp) ?? 23
+    }
+
     mutating func sanitize() {
         func bounded(_ value: Double, _ range: ClosedRange<Double>, fallback: Double) -> Double {
             guard value.isFinite else { return fallback }
             return min(range.upperBound, max(range.lowerBound, value))
         }
+        autolyseMinutes = bounded(autolyseMinutes, 0...240, fallback: 30)
         bulkMinutes = bounded(bulkMinutes, 0...600, fallback: 30)
+        benchMinutes = bounded(benchMinutes, 0...240, fallback: 30)
         ballRoomHours = bounded(ballRoomHours, 0...36, fallback: 3)
         fridgeHours = bounded(fridgeHours, 0...168, fallback: 48)
         finalHours = bounded(finalHours, 0...12, fallback: 2)
@@ -493,7 +522,7 @@ final class DoughStore: ObservableObject {
 
     var recommendation: ProcessAdvice {
         guard let last = latestCoreEvent else {
-            return .init(title: "Zapisz koniec wyrabiania", message: "Kliknij „Zrobione teraz” po wyrobieniu. Zapisz temperaturę ciasta i temperaturę w kuchni.", detail: "Od tej rzeczywistej godziny liczymy dalsze etapy.", nextStage: .mix, status: .ready)
+            return .init(title: "Zacznij autolizę", message: "Połącz wyłącznie mąkę z wodą. Nie dodawaj jeszcze drożdży, zakwasu ani soli.", detail: "To etap hydratacji i rozwoju glutenu. Fermentacja biologiczna jeszcze się nie rozpoczęła.", nextStage: .autolyse, status: .ready)
         }
         let elapsed = max(0, Date.now.timeIntervalSince(last.date) / 3600)
         let lastReading = events
@@ -502,16 +531,29 @@ final class DoughStore: ObservableObject {
         let warmObservation = lastReading?.appearance == .growing || lastReading?.appearance == .soft || lastReading?.appearance == .bubbly
 
         switch last.stage {
-        case .mix:
-            let left = plan.bulkMinutes / 60 - elapsed
-            if left > 0.02 {
-                return .init(title: "Masa odpoczywa", message: "Zostaw ją przykrytą. Orientacyjnie zostało \(Int(ceil(left * 60))) min, ale możesz zapisać kolejny pomiar, gdy sprawdzisz ciasto.", detail: "Jeśli odpoczynek się wydłuży, nie cofaj godziny wyrobienia i nie dosypuj drożdży.", nextStage: .measurement, status: .waiting)
+        case .autolyse:
+            let left = plan.autolyseMinutes - elapsed * 60
+            if left > 0 {
+                return .init(title: "Trwa autoliza", message: "Mąka i woda odpoczywają. Zostało około \(Int(ceil(left))) min. Nie dodawaj jeszcze środka fermentującego ani soli.", detail: "Czas autolizy nie jest wliczany do fermentacji. Zegar fermentacji uruchomi się dopiero po dodaniu drożdży lub zakwasu.", nextStage: .measurement, status: .waiting)
             }
-            let warm = thermalState(at: .now).doughTemp >= 26
-            return .init(title: "Sprawdź masę przed kulkowaniem", message: "Jeśli jest rozluźniona i sprężysta, zakończ odpoczynek i zapisz ten moment. Jeśli nadal stawia opór, odczekaj 10–15 min i sprawdź ponownie.", detail: warm ? "Ciasto jest ciepłe; po kulkowaniu będzie pracować szybciej. Kontroluj wzrost częściej." : "Oceniaj rozciągliwość i napięcie, nie sam zegar.", nextStage: .bulkEnd, status: warm ? .caution : .ready)
+            return .init(title: "Dodaj zaczyn i sól", message: "Dodaj drożdże lub zakwas oraz sól, następnie dokończ mieszanie ciasta.", detail: "Zapis tego momentu będzie zerem wykresu fermentacji. Autoliza pozostanie poza obliczeniami.", nextStage: .mix, status: .ready)
+        case .mix:
+            let left = plan.bulkMinutes - elapsed * 60
+            if left > 0 {
+                return .init(title: "Odpoczynek w dzieży", message: "Zostaw ciasto przykryte w dzieży. Zostało około \(Int(ceil(left))) min.", detail: "Fermentacja już trwa, ponieważ drożdże lub zakwas zostały dodane. Ten czas jest uwzględniany w modelu.", nextStage: .measurement, status: .waiting)
+            }
+            return .init(title: "Przenieś ciasto na blat", message: "Zakończ odpoczynek w dzieży i przełóż masę na blat.", detail: "Zapisz rzeczywistą godzinę przeniesienia. Rozpocznie się osobny 30-minutowy odpoczynek na blacie.", nextStage: .bulkEnd, status: .ready)
         case .bulkEnd:
+            return .init(title: "Odpoczynek na blacie", message: "Przenieś ciasto na blat, przykryj i pozostaw na zaplanowany czas.", detail: "Po zapisaniu przeniesienia PizzaLab uruchomi osobny timer odpoczynku na blacie.", nextStage: .benchStart, status: .ready)
+        case .benchStart:
+            let left = plan.benchMinutes - elapsed * 60
+            if left > 0 {
+                return .init(title: "Masa odpoczywa na blacie", message: "Ciasto odpoczywa po przeniesieniu z dzieży. Zostało około \(Int(ceil(left))) min.", detail: "Fermentacja trwa. Po odpoczynku przejdź do dzielenia i kulkowania.", nextStage: .measurement, status: .waiting)
+            }
+            return .init(title: "Czas na kulkowanie", message: "Podziel ciasto na porcje i uformuj kulki. Dla stylu z blachy przełóż masę do przygotowanej kuwety lub blachy.", detail: "Zapisz faktyczny moment zakończenia odpoczynku i rozpoczęcia formowania.", nextStage: .benchEnd, status: .ready)
+        case .benchEnd:
             let panStyle = recipe.style.isPanStyle
-            return .init(title: panStyle ? "Przygotuj blachę" : "Podziel i zaokrąglij", message: panStyle ? "Przenieś ciasto do naoliwionej kuwety lub blachy. Nie musisz formować kulek do pizzy z blachy." : "Podziel masę i zaokrąglij porcje. Zapisz temperaturę oraz to, czy ciasto trzyma kształt.", detail: panStyle ? "Przykryj pojemnik. Możesz dać ciastu odpocząć poza lodówką albo schłodzić je wcześniej." : "Po kulkowaniu kulki leżą przykryte w kuwecie, nie luzem na blacie.", nextStage: .ball, status: .ready)
+            return .init(title: panStyle ? "Przełóż ciasto do kuwety / blachy" : "Podziel i zaokrąglij", message: panStyle ? "Przełóż ciasto do naoliwionej kuwety lub blachy." : "Podziel masę i uformuj kulki.", detail: "Po uformowaniu zapisz etap kulkowania. Następnie zacznie się odpoczynek przed lodówką.", nextStage: .ball, status: .ready)
         case .ball:
             let panStyle = recipe.style.isPanStyle
             return .init(title: panStyle ? "Ciasto jest w kuwecie lub blaszce" : "Kulki są w zamkniętej kuwecie", message: "Trzymaj ciasto przykryte poza lodówką. Wróć, gdy będziesz mogła je sprawdzić; zapisz temperaturę i wygląd.", detail: "W \(Int(plan.roomTemp))°C plan orientacyjny to około \(Int(plan.ballRoomHours)) h. Rzeczywisty wzrost ma pierwszeństwo przed zegarem.", nextStage: .ballRest, status: .waiting)
@@ -562,7 +604,7 @@ final class DoughStore: ObservableObject {
     }
 
     var projectedEndHour: Double {
-        plan.bulkMinutes / 60 + plan.ballRoomHours + plan.fridgeHours + plan.finalHours
+        plan.bulkMinutes / 60 + plan.benchMinutes / 60 + plan.ballRoomHours + plan.fridgeHours + plan.finalHours
     }
 
     var forecastPoints: [FermentationPoint] {
@@ -590,8 +632,11 @@ final class DoughStore: ObservableObject {
         // Durations begin from the actual logged stage; forecast starts now.
         let futureStages: [(DoughStage, Double, Double)] = {
             switch last.stage {
-            case .mix: return [(.bulkEnd, max(0, plan.bulkMinutes / 60 - lastAge), plan.roomTemp), (.ball, 0, plan.roomTemp), (.ballRest, plan.ballRoomHours, plan.roomTemp), (.fridge, plan.fridgeHours, plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
-            case .bulkEnd: return [(.ball, 0, plan.roomTemp), (.ballRest, plan.ballRoomHours, plan.roomTemp), (.fridge, plan.fridgeHours, plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
+            case .autolyse: return []
+            case .mix: return [(.bulkEnd, max(0, plan.bulkMinutes / 60 - lastAge), plan.roomTemp), (.benchStart, 0, plan.roomTemp), (.benchEnd, plan.benchMinutes / 60, plan.roomTemp), (.ball, 0, plan.roomTemp), (.ballRest, plan.ballRoomHours, plan.roomTemp), (.fridge, plan.fridgeHours, plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
+            case .bulkEnd: return [(.benchStart, 0, plan.roomTemp), (.benchEnd, plan.benchMinutes / 60, plan.roomTemp), (.ball, 0, plan.roomTemp), (.ballRest, plan.ballRoomHours, plan.roomTemp), (.fridge, plan.fridgeHours, plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
+            case .benchStart: return [(.benchEnd, max(0, plan.benchMinutes / 60 - lastAge), plan.roomTemp), (.ball, 0, plan.roomTemp), (.ballRest, plan.ballRoomHours, plan.roomTemp), (.fridge, plan.fridgeHours, plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
+            case .benchEnd: return [(.ball, 0, plan.roomTemp), (.ballRest, plan.ballRoomHours, plan.roomTemp), (.fridge, plan.fridgeHours, plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
             case .ball: return [(.ballRest, plan.ballRoomHours, plan.roomTemp), (.fridge, plan.fridgeHours, plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
             case .ballRest: return [(.fridge, plan.fridgeHours, plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
             case .fridge: return [(.fridge, max(0, plan.fridgeHours - lastAge), plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
