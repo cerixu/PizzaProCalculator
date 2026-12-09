@@ -21,6 +21,24 @@ final class FermentationModelTests: XCTestCase {
         }
     }
 
+    @MainActor func testAutolyseDoesNotStartFermentationClock() {
+        let store = DoughStore()
+        let autolyse = DoughEvent(stage: .autolyse, date: .now.addingTimeInterval(-3600), doughTemp: 22, environmentTemp: 21)
+        store.events = [autolyse]
+        XCTAssertNil(store.mixEvent)
+        XCTAssertEqual(store.currentLoad, 0, accuracy: 0.0001)
+        XCTAssertEqual(store.recommendation.nextStage, .mix)
+    }
+
+    @MainActor func testFermentationClockStartsAtLeavenAndSaltAddition() {
+        let store = makeStore(leavenPercent: 0.65, fridgeTemperature: 4)
+        let autolyse = DoughEvent(stage: .autolyse, date: .now.addingTimeInterval(-2 * 3600))
+        let inoculation = DoughEvent(stage: .mix, date: .now.addingTimeInterval(-1 * 3600), doughTemp: 23, environmentTemp: 21)
+        store.events = [autolyse, inoculation]
+        XCTAssertEqual(store.mixEvent?.date, inoculation.date)
+        XCTAssertGreaterThan(store.currentLoad, 0)
+    }
+
     @MainActor func testZeroLeavenDoseMeansNoFermentationActivity() {
         let store = makeStore(leavenPercent: 0, fridgeTemperature: 4)
         XCTAssertEqual(store.currentLoadAt(hour: 24), 0, accuracy: 0.0001)
@@ -78,6 +96,14 @@ final class FermentationModelTests: XCTestCase {
         store.events.append(measurement)
         XCTAssertEqual(store.latestCoreEvent?.stage, .fridge)
         XCTAssertNotEqual(store.recommendation.nextStage, .mix)
+    }
+
+    func testLegacyPlanDecodesWithNewRestStagesDefaults() throws {
+        let legacy = Data(#"{"bulkMinutes":45,"ballRoomHours":4,"fridgeHours":24,"finalHours":1,"roomTemp":22,"fridgeTemp":4,"mixTemp":24}"#.utf8)
+        let plan = try JSONDecoder().decode(FermentationPlan.self, from: legacy)
+        XCTAssertEqual(plan.autolyseMinutes, 30)
+        XCTAssertEqual(plan.bulkMinutes, 45)
+        XCTAssertEqual(plan.benchMinutes, 30)
     }
 
     func testImportedRecipeAndPlanValuesAreBounded() {
