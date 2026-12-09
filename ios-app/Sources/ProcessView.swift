@@ -458,11 +458,15 @@ struct ProcessView: View {
         VStack(alignment: .leading, spacing: 10) {
             DisclosureGroup(isExpanded: $advancedPlanOpen) {
                 VStack(alignment: .leading, spacing: 13) {
-                    Text("To orientacyjne czasy, które model wykorzystuje do prognozy. Zapisane faktyczne godziny zawsze mają pierwszeństwo.")
-                        .font(.system(size: 11, design: .rounded))
+                    Text("Czasy są edytowalne. Autoliza jest poza wykresem fermentacji; model zaczyna liczyć dopiero od dodania drożdży / zakwasu i soli. Zapisane godziny zdarzeń mają pierwszeństwo.")
+                        .font(.system(size: 12, design: .rounded))
                         .foregroundStyle(Palette.secondary)
                     HStack(spacing: 10) {
-                        NumericField(title: "ODPOCZYNEK MASY", value: $store.plan.bulkMinutes, unit: "min", range: 0...600, step: 10, precision: 0)
+                        NumericField(title: "AUTOLIZA · MĄKA + WODA", value: $store.plan.autolyseMinutes, unit: "min", range: 0...240, step: 5, precision: 0)
+                        NumericField(title: "ODPOCZYNEK W DZIEŻY", value: $store.plan.bulkMinutes, unit: "min", range: 0...600, step: 5, precision: 0)
+                    }
+                    HStack(spacing: 10) {
+                        NumericField(title: "ODPOCZYNEK NA BLACIE", value: $store.plan.benchMinutes, unit: "min", range: 0...240, step: 5, precision: 0)
                         NumericField(title: store.recipe.style.isPanStyle ? "CIASTO POZA LODÓWKĄ" : "KULKI POZA LODÓWKĄ", value: $store.plan.ballRoomHours, unit: "h", range: 0...36, step: 0.5)
                     }
                     HStack(spacing: 10) {
@@ -822,13 +826,22 @@ struct EventEntrySheet: View {
                         .lineLimit(2...4)
                 }
 
-                if stage == .mix {
+                        if stage == .autolyse {
                     Section {
-                        Text("To będzie punkt startowy wykresu. Temperatura po wyrabianiu pomaga oszacować, jak szybko ciasto ruszy.")
+                        Text("Połącz wyłącznie mąkę z wodą. Bez drożdży, zakwasu i soli. Ten etap buduje strukturę ciasta, ale nie uruchamia zegara fermentacji.")
                             .font(.footnote)
                             .foregroundStyle(Palette.secondary)
                     } header: {
-                        Text("Początek procesu")
+                        Text("Autoliza · przed fermentacją")
+                    }
+                }
+                if stage == .mix {
+                    Section {
+                        Text("Zapisz moment dodania drożdży lub zakwasu oraz soli i zakończenia mieszania. Od tej godziny model rozpocznie liczenie fermentacji.")
+                            .font(.footnote)
+                            .foregroundStyle(Palette.secondary)
+                    } header: {
+                        Text("Start fermentacji")
                     }
                 }
             }
