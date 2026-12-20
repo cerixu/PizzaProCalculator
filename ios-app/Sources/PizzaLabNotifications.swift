@@ -136,7 +136,7 @@ final class PizzaLabNotifications: ObservableObject {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let state = PizzaLabActivityAttributes.ContentState(
             stageTitle: stage.short(for: recipe.style),
-            startDate: Date.now,
+            startDate: deadline.addingTimeInterval(-duration),
             stageDetail: "Następny etap · \(recipe.name)",
             endDate: deadline,
             progress: 0,
