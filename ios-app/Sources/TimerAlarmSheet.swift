@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TimerAlarmSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var store: DoughStore
     @State private var title = "Timer PizzaLab"
     @State private var minutes = 10
     @State private var seconds = 0
@@ -46,7 +47,10 @@ struct TimerAlarmSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Zamknij") { dismiss() } }
             }
-            .task { _ = await PizzaLabNotifications.shared.requestPermissions() }
+            .task {
+                _ = await PizzaLabNotifications.shared.requestPermissions()
+                PizzaLabNotifications.shared.syncWithBatch(events: store.events, plan: store.plan, recipe: store.recipe)
+            }
         }
     }
 
