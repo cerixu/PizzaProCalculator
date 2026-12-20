@@ -28,7 +28,7 @@ final class PizzaLabNotifications: ObservableObject {
             }
         }
         #if canImport(AlarmKit)
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.1, *) {
             alarmKitAvailable = AlarmManager.shared.authorizationState == .authorized
         }
         #endif
@@ -37,7 +37,7 @@ final class PizzaLabNotifications: ObservableObject {
     func requestPermissions() async -> Bool {
         let localGranted = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
         #if canImport(AlarmKit)
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.1, *) {
             do {
                 let state = try await AlarmManager.shared.requestAuthorization()
                 alarmKitAvailable = state == .authorized
@@ -96,7 +96,7 @@ final class PizzaLabNotifications: ObservableObject {
         scheduleLocalNotification(title: nextTitle, body: "PizzaLab · \(recipe.name). Zaplanowany etap właśnie nadszedł.", at: deadline, identifier: "pizzalab.next-stage")
         startOrUpdateLiveActivity(stage: stage, deadline: deadline, recipe: recipe, duration: duration)
         #if canImport(AlarmKit)
-        if #available(iOS 26.0, *), alarmKitAvailable {
+        if #available(iOS 26.1, *), alarmKitAvailable {
             Task { await scheduleSystemAlarm(title: nextTitle, at: deadline) }
         }
         #endif
@@ -106,7 +106,7 @@ final class PizzaLabNotifications: ObservableObject {
         let deadline = Date.now.addingTimeInterval(max(1, seconds))
         scheduleLocalNotification(title: title, body: "Twój timer PizzaLab dobiegł końca.", at: deadline, identifier: "pizzalab.custom.\(UUID().uuidString)")
         #if canImport(AlarmKit)
-        if #available(iOS 26.0, *), alarmKitAvailable {
+        if #available(iOS 26.1, *), alarmKitAvailable {
             try await scheduleSystemAlarm(title: title, at: deadline)
         }
         #endif
@@ -127,7 +127,7 @@ final class PizzaLabNotifications: ObservableObject {
     func cancelStageReminder() {
         center.removePendingNotificationRequests(withIdentifiers: ["pizzalab.next-stage"])
         #if canImport(AlarmKit)
-        if #available(iOS 26.0, *),
+        if #available(iOS 26.1, *),
            let rawID = UserDefaults.standard.string(forKey: systemAlarmIDKey),
            let id = UUID(uuidString: rawID) {
             Task {
@@ -180,7 +180,7 @@ final class PizzaLabNotifications: ObservableObject {
     }
 
     #if canImport(AlarmKit)
-    @available(iOS 26.0, *)
+    @available(iOS 26.1, *)
     private func scheduleSystemAlarm(title: String, at date: Date) async {
         struct EmptyMetadata: AlarmMetadata {}
         let alert = AlarmPresentation.Alert(
