@@ -49,6 +49,20 @@ final class PizzaLabNotifications: ObservableObject {
         return localGranted
     }
 
+    func syncWithBatch(events: [DoughEvent], plan: FermentationPlan, recipe: DoughRecipe) {
+        guard let last = events.filter({ $0.stage != .measurement }).max(by: { $0.date < $1.date }) else {
+            cancelStageReminder()
+            endLiveActivity()
+            return
+        }
+        if last.stage == .bake {
+            cancelStageReminder()
+            endLiveActivity()
+            return
+        }
+        scheduleStageReminder(stage: last.stage, plan: plan, recipe: recipe, from: last.date)
+    }
+
     func scheduleStageReminder(stage: DoughStage, plan: FermentationPlan, recipe: DoughRecipe, from date: Date = .now) {
         let duration: TimeInterval?
         let nextTitle: String
@@ -57,6 +71,10 @@ final class PizzaLabNotifications: ObservableObject {
             duration = plan.autolyseMinutes * 60; nextTitle = "Koniec autolizy"
         case .mix:
             duration = plan.bulkMinutes * 60; nextTitle = "Koniec odpoczynku w dzieży"
+        case .bulkEnd:
+            duration = plan.benchMinutes * 60; nextTitle = "Koniec odpoczynku na blacie"
+        case .benchEnd:
+            duration = nil; nextTitle = "Kulkowanie"
         case .benchStart:
             duration = plan.benchMinutes * 60; nextTitle = "Koniec odpoczynku na blacie"
         case .ball:
@@ -118,6 +136,7 @@ final class PizzaLabNotifications: ObservableObject {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let state = PizzaLabActivityAttributes.ContentState(
             stageTitle: stage.short(for: recipe.style),
+            startDate: Date.now,
             stageDetail: "Następny etap · \(recipe.name)",
             endDate: deadline,
             progress: 0,
