@@ -1,6 +1,19 @@
 import ActivityKit
 import SwiftUI
 import WidgetKit
+import Foundation
+
+struct PizzaLabActivityAttributes: ActivityAttributes {
+    struct ContentState: Codable, Hashable {
+        var stageTitle: String
+        var stageDetail: String
+        var startDate: Date
+        var endDate: Date
+        var progress: Double
+        var batchName: String
+    }
+    var batchID: String
+}
 
 @main
 struct PizzaLabWidgetBundle: WidgetBundle {
