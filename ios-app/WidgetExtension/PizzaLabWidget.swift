@@ -33,7 +33,7 @@ struct PizzaLabLiveActivityWidget: Widget {
                         .monospacedDigit()
                         .foregroundStyle(.orange)
                 }
-                ProgressView(value: context.state.progress)
+                ProgressView(timerInterval: context.state.startDate...context.state.endDate, countsDown: false)
                     .tint(.orange)
             }
             .padding(16)
@@ -55,7 +55,7 @@ struct PizzaLabLiveActivityWidget: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(context.state.batchName).font(.caption).foregroundStyle(.secondary)
-                        ProgressView(value: context.state.progress).tint(.orange)
+                        ProgressView(timerInterval: context.state.startDate...context.state.endDate, countsDown: false).tint(.orange)
                         Text(context.state.stageDetail).font(.caption2).foregroundStyle(.secondary)
                     }
                 }
