@@ -576,7 +576,8 @@ final class DoughStore: ObservableObject {
             }
             if currentLoad >= peakLoad * 0.78 || remaining == 0 {
                 let subject = panStyle ? "ciasto" : "kulki"
-                return .init(title: "Oceń \(subject) przed wyjęciem", message: "Zbliża się przewidywane okno użycia. Jeśli ciasto jest napowietrzone i trzyma kształt, wyjmij je; jeśli się rozlewa, zaplanuj szybki wypiek.", detail: "Modelowany szczyt za \(Int(max(0, point - elapsed) * 60)) min. Oceniaj też wzrost, zapach i napięcie.", nextStage: .takeout, status: .ready)
+                let peakDetail = point.map { "Modelowany próg szczytu za około \(Int(max(0, $0 - elapsed) * 60)) min." } ?? "Model nie osiąga progu szczytu w obecnym planie, więc nie podaje sztucznej godziny. Oceniaj wzrost, zapach i napięcie ciasta."
+                return .init(title: "Oceń \(subject) przed wyjęciem", message: "Zbliża się przewidywane okno użycia. Jeśli ciasto jest napowietrzone i trzyma kształt, wyjmij je; jeśli się rozlewa, zaplanuj szybki wypiek.", detail: "\(peakDetail) Oceniaj też wzrost, zapach i napięcie.", nextStage: .takeout, status: .ready)
             }
             return .init(title: "Fermentacja trwa w chłodzie", message: "\(panStyle ? "Ciasto w pojemniku" : "Kulki w kuwecie") może jeszcze zostać w lodówce. Model przewiduje około \(Int(remaining)) h według Twojego planu.", detail: "Temperatura ciasta, nie tylko powietrza w lodówce, zmienia tempo. Zapisz pomiar przy otwarciu pojemnika.", nextStage: .measurement, status: .waiting)
         case .takeout:
@@ -593,9 +594,10 @@ final class DoughStore: ObservableObject {
         }
     }
 
-    var forecastPeakHour: Double {
-        let result = forecastPoints.first(where: { $0.index >= peakLoad })
-        return result?.hour ?? projectedEndHour
+    var forecastPeakHour: Double? {
+        // Do not label the end of the schedule as the fermentation peak.
+        // A peak is reported only when the activity model actually crosses its threshold.
+        forecastPoints.first(where: { $0.index >= peakLoad })?.hour
     }
 
     var forecastRiskHour: Double {
@@ -638,7 +640,7 @@ final class DoughStore: ObservableObject {
             case .benchStart: return [(.benchEnd, max(0, plan.benchMinutes / 60 - lastAge), plan.roomTemp), (.ball, 0, plan.roomTemp), (.ballRest, plan.ballRoomHours, plan.roomTemp), (.fridge, plan.fridgeHours, plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
             case .benchEnd: return [(.ball, 0, plan.roomTemp), (.ballRest, plan.ballRoomHours, plan.roomTemp), (.fridge, plan.fridgeHours, plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
             case .ball: return [(.ballRest, plan.ballRoomHours, plan.roomTemp), (.fridge, plan.fridgeHours, plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
-            case .ballRest: return [(.fridge, plan.fridgeHours, plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
+            case .ballRest: return [(.fridge, max(0, plan.ballRoomHours - lastAge), plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
             case .fridge: return [(.fridge, max(0, plan.fridgeHours - lastAge), plan.fridgeTemp), (.takeout, plan.finalHours, plan.roomTemp)]
             case .takeout: return [(.bake, max(0, plan.finalHours - lastAge), plan.roomTemp)]
             case .bake, .measurement: return []
@@ -656,10 +658,12 @@ final class DoughStore: ObservableObject {
                 target = segmentEnd
             }
             if date <= end { return predicted }
+            // Baking ends biological fermentation; never extrapolate a baked batch.
+            if stage == .bake { return predicted }
             // Zero-duration transitions (e.g. balling) do not consume process time.
             target = end
         }
-        if date > target {
+        if date > target, activeStage != .bake {
             environment = plan.roomTemp
             predicted += integrate(from: target, to: date, startTemp: doughTemp, environment: environment, stage: activeStage)
                 * recipe.fermentationActivityFactor
