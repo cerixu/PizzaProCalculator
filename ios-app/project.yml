@@ -75,8 +75,8 @@ targets:
         IPHONEOS_DEPLOYMENT_TARGET: "17.0"
         GENERATE_INFOPLIST_FILE: "YES"
         APPLICATION_EXTENSION_API_ONLY: "YES"
+        SKIP_INSTALL: "YES"
     info:
       properties:
         NSExtension:
           NSExtensionPointIdentifier: "com.apple.widgetkit-extension"
-        SKIP_INSTALL: "YES"
