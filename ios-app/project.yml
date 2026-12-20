@@ -59,14 +59,12 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: "com.rekinludojad.pizzalab.uitests"
         GENERATE_INFOPLIST_FILE: "YES"
         TEST_TARGET_NAME: "PizzaLab"
-
-
   PizzaLabWidget:
     type: app-extension
     platform: iOS
     sources:
-      - path: WidgetExtension
-      - path: Sources/PizzaLabLiveActivity.swift
+      - WidgetExtension
+      - Sources/PizzaLabLiveActivity.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: "com.rekinludojad.pizzalab.widget"
