@@ -13,6 +13,7 @@ struct ProcessView: View {
     @State private var pendingDeleteID: UUID?
     @State private var advancedPlanOpen = false
     @State private var refreshDate = Date.now
+    @State private var showingTimerSheet = false
 
     var body: some View {
         let points = store.forecastPoints
@@ -60,6 +61,23 @@ struct ProcessView: View {
         }
         .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { _ in
             refreshDate = .now
+        }
+        .onChange(of: store.events) { _, events in
+            PizzaLabNotifications.shared.syncWithBatch(events: events, plan: store.plan, recipe: store.recipe)
+        }
+        .onChange(of: store.plan) { _, plan in
+            PizzaLabNotifications.shared.syncWithBatch(events: store.events, plan: plan, recipe: store.recipe)
+        }
+        .onChange(of: store.recipe) { _, recipe in
+            PizzaLabNotifications.shared.syncWithBatch(events: store.events, plan: store.plan, recipe: recipe)
+        }
+        .onAppear {
+            PizzaLabNotifications.shared.syncWithBatch(events: store.events, plan: store.plan, recipe: store.recipe)
+        }
+        .sheet(isPresented: $showingTimerSheet) {
+            TimerAlarmSheet()
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
         }
     }
 
@@ -209,6 +227,14 @@ struct ProcessView: View {
                 }
                 .buttonStyle(.plain)
             }
+            Button {
+                showingTimerSheet = true
+            } label: {
+                Label("Alarmy i timery", systemImage: "alarm")
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(Palette.gold)
+            }
+            .buttonStyle(.plain)
             Spacer(minLength: 0)
             if store.latestCoreEvent?.stage != .bake {
                 Button {
