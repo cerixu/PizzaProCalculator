@@ -23,8 +23,6 @@ targets:
       - path: Sources
       - path: Assets.xcassets
         buildPhase: resources
-    dependencies:
-      - target: PizzaLabWidget
     scheme:
       testTargets:
         - PizzaLabTests
@@ -59,21 +57,3 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: "com.rekinludojad.pizzalab.uitests"
         GENERATE_INFOPLIST_FILE: "YES"
         TEST_TARGET_NAME: "PizzaLab"
-  PizzaLabWidget:
-    type: app-extension
-    platform: iOS
-    sources:
-      - path: WidgetExtension
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: "com.rekinludojad.pizzalab.widget"
-        PRODUCT_NAME: "PizzaLabWidget"
-        SWIFT_VERSION: "5.0"
-        IPHONEOS_DEPLOYMENT_TARGET: "17.0"
-        GENERATE_INFOPLIST_FILE: "YES"
-        APPLICATION_EXTENSION_API_ONLY: "YES"
-        SKIP_INSTALL: "YES"
-    info:
-      properties:
-        NSExtension:
-          NSExtensionPointIdentifier: "com.apple.widgetkit-extension"
