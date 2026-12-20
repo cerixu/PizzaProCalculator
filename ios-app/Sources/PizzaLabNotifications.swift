@@ -14,6 +14,7 @@ final class PizzaLabNotifications: ObservableObject {
     @Published private(set) var activeActivity: Activity<PizzaLabActivityAttributes>?
     private let center = UNUserNotificationCenter.current()
     private let activityIDKey = "pizzalab.liveActivityID"
+    private let systemAlarmIDKey = "pizzalab.stageAlarmID"
 
     private init() {
         refreshPermissions()
@@ -125,6 +126,16 @@ final class PizzaLabNotifications: ObservableObject {
 
     func cancelStageReminder() {
         center.removePendingNotificationRequests(withIdentifiers: ["pizzalab.next-stage"])
+        #if canImport(AlarmKit)
+        if #available(iOS 26.0, *),
+           let rawID = UserDefaults.standard.string(forKey: systemAlarmIDKey),
+           let id = UUID(uuidString: rawID) {
+            Task {
+                try? await AlarmManager.shared.cancel(id: id)
+                UserDefaults.standard.removeObject(forKey: systemAlarmIDKey)
+            }
+        }
+        #endif
     }
 
     private func restoreActivity() {
@@ -180,6 +191,9 @@ final class PizzaLabNotifications: ObservableObject {
         let presentation = AlarmPresentation(alert: alert)
         let attributes = AlarmAttributes<EmptyMetadata>(presentation: presentation, metadata: EmptyMetadata(), tintColor: .orange)
         let id = UUID()
+        if let oldID = UserDefaults.standard.string(forKey: systemAlarmIDKey), let oldUUID = UUID(uuidString: oldID) {
+            try? await AlarmManager.shared.cancel(id: oldUUID)
+        }
         let configuration = AlarmManager.AlarmConfiguration.alarm(
             schedule: .fixed(date),
             attributes: attributes,
@@ -187,6 +201,7 @@ final class PizzaLabNotifications: ObservableObject {
         )
         do {
             _ = try await AlarmManager.shared.schedule(id: id, configuration: configuration)
+            UserDefaults.standard.set(id.uuidString, forKey: systemAlarmIDKey)
         } catch {
             print("PizzaLab AlarmKit scheduling failed: \(error.localizedDescription)")
         }
