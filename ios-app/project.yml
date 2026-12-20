@@ -74,6 +74,9 @@ targets:
         SWIFT_VERSION: "5.0"
         IPHONEOS_DEPLOYMENT_TARGET: "17.0"
         GENERATE_INFOPLIST_FILE: "YES"
-        INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier: "com.apple.widgetkit-extension"
         APPLICATION_EXTENSION_API_ONLY: "YES"
+    info:
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: "com.apple.widgetkit-extension"
         SKIP_INSTALL: "YES"
