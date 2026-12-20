@@ -185,8 +185,7 @@ final class PizzaLabNotifications: ObservableObject {
         struct EmptyMetadata: AlarmMetadata {}
         let alert = AlarmPresentation.Alert(
             title: LocalizedStringResource(stringLiteral: title),
-            secondaryButton: AlarmButton(text: "Drzemka", textColor: .white, systemImageName: "bell.slash"),
-            secondaryButtonBehavior: .countdown
+            stopButton: .stopButton
         )
         let presentation = AlarmPresentation(alert: alert)
         let attributes = AlarmAttributes<EmptyMetadata>(presentation: presentation, metadata: EmptyMetadata(), tintColor: .orange)
