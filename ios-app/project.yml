@@ -63,8 +63,7 @@ targets:
     type: app-extension
     platform: iOS
     sources:
-      - WidgetExtension
-      - Sources/PizzaLabLiveActivity.swift
+      - path: WidgetExtension
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: "com.rekinludojad.pizzalab.widget"
