@@ -437,11 +437,10 @@ final class DoughStore: ObservableObject {
         guard let mixEvent else { return 0 }
         return max(0, Date.now.timeIntervalSince(mixEvent.date) / 3600)
     }
-    // Baseline activity threshold adjusted for the dough's structural tolerance.
-    // Yeast dose, hydration, salt and sugar change the activity rate; flour strength
-    // and hydration tolerance change how much activity the dough can withstand.
-    var peakLoad: Double { 12.0 * recipe.overproofTolerance }
-    var riskLoad: Double { peakLoad * 1.04 }
+    // Activity threshold is calibrated against the reference dough; recipe inputs
+    // scale fermentation speed, while flour strength and hydration widen/narrow risk.
+    var peakLoad: Double { 12.0 }
+    var riskLoad: Double { peakLoad * max(1.04, recipe.overproofTolerance) }
     var currentLoad: Double {
         guard let mix = mixEvent else { return 0 }
         return load(at: .now, from: mix.date)
