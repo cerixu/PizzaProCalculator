@@ -184,16 +184,21 @@ final class PizzaLabNotifications: ObservableObject {
     private func scheduleSystemAlarm(title: String, at date: Date) async {
         struct EmptyMetadata: AlarmMetadata {}
         let alert = AlarmPresentation.Alert(
-            title: LocalizedStringResource(stringLiteral: title),
-            stopButton: .stopButton
+            title: LocalizedStringResource(stringLiteral: title)
         )
         let presentation = AlarmPresentation(alert: alert)
-        let attributes = AlarmAttributes<EmptyMetadata>(presentation: presentation, metadata: EmptyMetadata(), tintColor: .orange)
+        let attributes = AlarmAttributes<EmptyMetadata>(
+            presentation: presentation,
+            metadata: EmptyMetadata(),
+            tintColor: .orange
+        )
         let id = UUID()
-        if let oldID = UserDefaults.standard.string(forKey: systemAlarmIDKey), let oldUUID = UUID(uuidString: oldID) {
+        if let oldID = UserDefaults.standard.string(forKey: systemAlarmIDKey),
+           let oldUUID = UUID(uuidString: oldID) {
             try? await AlarmManager.shared.cancel(id: oldUUID)
         }
-        let configuration = AlarmManager.AlarmConfiguration.alarm(
+        typealias Configuration = AlarmManager.AlarmConfiguration<EmptyMetadata>
+        let configuration = Configuration.alarm(
             schedule: .fixed(date),
             attributes: attributes,
             sound: .default
