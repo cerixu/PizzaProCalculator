@@ -72,7 +72,7 @@ final class PizzaLabNotifications: ObservableObject {
         case .mix:
             duration = plan.bulkMinutes * 60; nextTitle = "Koniec odpoczynku w dzieży"
         case .bulkEnd:
-            duration = plan.benchMinutes * 60; nextTitle = "Koniec odpoczynku na blacie"
+            duration = nil; nextTitle = "Przeniesienie ciasta na blat"
         case .benchEnd:
             duration = nil; nextTitle = "Kulkowanie"
         case .benchStart:
