@@ -604,7 +604,7 @@ final class DoughStore: ObservableObject {
 
     var forecastRiskHour: Double {
         let result = forecastPoints.first(where: { $0.index >= riskLoad })
-        return result?.hour ?? max(forecastPeakHour + 0.5, projectedEndHour)
+        return result?.hour ?? max((forecastPeakHour ?? projectedEndHour) + 0.5, projectedEndHour)
     }
 
     var projectedEndHour: Double {
