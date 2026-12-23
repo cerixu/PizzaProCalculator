@@ -64,4 +64,4 @@ fi
 echo "Validated IPA: $(pwd)/build/PizzaLab-unsigned.ipa"
 echo "Bundle ID: $BUNDLE_ID"
 
-# Rebuild trigger: archive layout is validated before publishing.
+# Rebuild trigger: use macOS 15 runner and validate archive layout before publishing.
