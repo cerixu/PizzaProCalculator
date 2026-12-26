@@ -437,10 +437,11 @@ final class DoughStore: ObservableObject {
         guard let mixEvent else { return 0 }
         return max(0, Date.now.timeIntervalSince(mixEvent.date) / 3600)
     }
-    // Activity threshold is calibrated against the reference dough; recipe inputs
-    // scale fermentation speed, while flour strength and hydration widen/narrow risk.
-    var peakLoad: Double { 12.0 }
-    var riskLoad: Double { peakLoad * max(1.04, recipe.overproofTolerance) }
+    // 12 activity units is the reference threshold for a standard dough at 22°C,
+    // not a time value. Yeast dose, hydration, salt, sugar and thermal history change
+    // the rate; flour strength and hydration also move the structural peak threshold.
+    var peakLoad: Double { 12.0 * recipe.overproofTolerance }
+    var riskLoad: Double { peakLoad * 1.12 }
     var currentLoad: Double {
         guard let mix = mixEvent else { return 0 }
         return load(at: .now, from: mix.date)
@@ -711,7 +712,11 @@ final class DoughStore: ObservableObject {
             activeStage = event.stage == .measurement ? activeStage : event.stage
             environment = event.environmentTemp ?? ((activeStage == .fridge) ? plan.fridgeTemp : plan.roomTemp)
         }
-        sum += integrate(from: cursor, to: date, startTemp: temp, environment: environment, stage: activeStage)
+        // Once the bake event is logged, biological fermentation is over.
+        // Do not keep accumulating activity while a baked batch sits in the app.
+        if activeStage != .bake {
+            sum += integrate(from: cursor, to: date, startTemp: temp, environment: environment, stage: activeStage)
+        }
         return sum * recipe.fermentationActivityFactor
     }
 
