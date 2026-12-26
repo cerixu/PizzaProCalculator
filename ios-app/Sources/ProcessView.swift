@@ -256,6 +256,7 @@ struct ProcessView: View {
         let peakPoint = points.first(where: { $0.index >= store.peakLoad })
         let riskPoint = points.first(where: { $0.index >= store.riskLoad })
         let chartEnd = max(12, points.last?.hour ?? 24)
+        let chartTop = max(16, store.riskLoad * 1.18)
         return VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 3) {
@@ -276,7 +277,7 @@ struct ProcessView: View {
                         xStart: .value("Szczyt", peakPoint.hour),
                         xEnd: .value("Ryzyko", max(peakPoint.hour + 0.2, riskPoint.hour)),
                         yStart: .value("Dół", 0),
-                        yEnd: .value("Wierzch", 22)
+                        yEnd: .value("Wierzch", chartTop)
                     )
                     .foregroundStyle(Palette.tomato.opacity(0.10))
                 }
@@ -284,7 +285,7 @@ struct ProcessView: View {
                     AreaMark(
                         x: .value("Godziny od startu fermentacji", point.hour),
                         yStart: .value("Początek", 0),
-                        yEnd: .value("Postęp fermentacji", min(22, point.index))
+                        yEnd: .value("Postęp fermentacji", min(chartTop, point.index))
                     )
                     .foregroundStyle(LinearGradient(
                         colors: [Palette.basil.opacity(0.23), Palette.gold.opacity(0.10), Palette.tomato.opacity(0.08)],
@@ -294,7 +295,7 @@ struct ProcessView: View {
 
                     LineMark(
                         x: .value("Godziny od startu fermentacji", point.hour),
-                        y: .value("Postęp fermentacji", min(22, point.index)),
+                        y: .value("Postęp fermentacji", min(chartTop, point.index)),
                         series: .value("Rodzaj", point.projected ? "Prognoza" : "Rzeczywiste")
                     )
                     .lineStyle(StrokeStyle(lineWidth: point.projected ? 2 : 2.8, lineCap: .round, dash: point.projected ? [5, 4] : []))
@@ -348,7 +349,7 @@ struct ProcessView: View {
                         .foregroundStyle(Palette.tomatoPale.opacity(0.9))
                     PointMark(
                         x: .value("Teraz", store.elapsedHours),
-                        y: .value("Aktualny model", min(22, store.currentLoad))
+                        y: .value("Aktualny model", min(chartTop, store.currentLoad))
                     )
                     .symbolSize(72)
                     .foregroundStyle(Palette.text)
@@ -360,7 +361,7 @@ struct ProcessView: View {
                 }
             }
             .chartXScale(domain: 0...chartEnd)
-            .chartYScale(domain: 0...22)
+            .chartYScale(domain: 0...chartTop)
             .chartXAxis {
                 AxisMarks(values: .automatic(desiredCount: 5)) { value in
                     AxisGridLine().foregroundStyle(Palette.line.opacity(0.55))
@@ -372,11 +373,11 @@ struct ProcessView: View {
                 }
             }
             .chartYAxis {
-                AxisMarks(position: .leading, values: [0.0, 6.0, 12.0, 18.0]) { value in
+                AxisMarks(position: .leading, values: [0.0, store.peakLoad * 0.5, store.peakLoad, store.riskLoad]) { value in
                     AxisGridLine().foregroundStyle(Palette.line.opacity(0.42))
                     AxisValueLabel {
                         if let index = value.as(Double.self) {
-                            Text(index == 0 ? "0" : "\(Int(index / store.peakLoad * 100))%")
+                            Text(index == 0 ? "0" : "\(Int((index / store.peakLoad * 100).rounded()))%")
                                 .font(.system(size: 10, weight: .medium, design: .rounded))
                                 .foregroundStyle(Palette.muted)
                         }
@@ -522,7 +523,7 @@ struct ProcessView: View {
     private var modelFootnote: some View {
         HStack(alignment: .top, spacing: 7) {
             Image(systemName: "info.circle").foregroundStyle(Palette.gold)
-            Text("Model integruje temperaturę, czas, typ i dawkę zaczynu, hydrację, sól oraz cukier. Moc mąki i hydracja korygują szacowane okno odporności. To prognoza, nie pomiar wzrostu: oceniaj objętość, pęcherzyki, zapach i napięcie ciasta.")
+            Text("Szczyt nie jest przypisany do 48 h. Model sumuje aktywność z czasu i temperatury ciasta, dawki zaczynu, hydracji, soli i cukru; siła mąki oraz hydracja korygują próg strukturalny. To prognoza, nie pomiar wzrostu: oceniaj objętość, pęcherzyki, zapach i napięcie ciasta.")
                 .font(.system(size: 11, design: .rounded))
                 .foregroundStyle(Palette.muted)
                 .lineSpacing(2)
