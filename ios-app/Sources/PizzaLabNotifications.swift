@@ -93,6 +93,13 @@ final class PizzaLabNotifications: ObservableObject {
             return
         }
         let deadline = date.addingTimeInterval(duration)
+        // Do not recreate an already-expired reminder every time a measurement is saved
+        // or the process screen is reopened. The delivered alert is the single reminder.
+        guard deadline > .now else {
+            cancelStageReminder()
+            endLiveActivity()
+            return
+        }
         scheduleLocalNotification(title: nextTitle, body: "PizzaLab · \(recipe.name). Zaplanowany etap właśnie nadszedł.", at: deadline, identifier: "pizzalab.next-stage")
         startOrUpdateLiveActivity(stage: stage, deadline: deadline, recipe: recipe, duration: duration)
         #if canImport(AlarmKit)
