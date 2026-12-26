@@ -23,6 +23,9 @@ targets:
       - path: Sources
       - path: Assets.xcassets
         buildPhase: resources
+    dependencies:
+      - target: PizzaLabWidget
+        embed: true
     scheme:
       testTargets:
         - PizzaLabTests
@@ -45,6 +48,22 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: "com.rekinludojad.pizzalab.tests"
         GENERATE_INFOPLIST_FILE: "YES"
+  PizzaLabWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ActivityWidget
+      - path: Sources/PizzaLabLiveActivity.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: "com.rekinludojad.pizzalab.widget"
+        PRODUCT_NAME: "PizzaLabWidget"
+        SWIFT_VERSION: "5.0"
+        IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: "YES"
+        INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier: "com.apple.widgetkit-extension"
+        SKIP_INSTALL: "YES"
   PizzaLabUITests:
     type: bundle.ui-testing
     platform: iOS
