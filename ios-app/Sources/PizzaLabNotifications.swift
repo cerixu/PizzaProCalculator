@@ -89,6 +89,19 @@ final class PizzaLabNotifications: ObservableObject {
         default:
             duration = nil; nextTitle = stage.short(for: recipe.style)
         }
+        // The end of bench rest is the beginning of the hands-on balling task.
+        // Show its animated activity without inventing a countdown.
+        if stage == .benchEnd {
+            cancelStageReminder()
+            startOrUpdateLiveActivity(stage: stage, deadline: nil, recipe: recipe, duration: nil)
+            return
+        }
+        // Balling has been completed and the dough moves to its resting stage.
+        if stage == .ball {
+            cancelStageReminder()
+            endLiveActivity()
+            return
+        }
         guard let duration, duration > 0 else {
             cancelStageReminder()
             endLiveActivity()
@@ -103,9 +116,8 @@ final class PizzaLabNotifications: ObservableObject {
             return
         }
         scheduleLocalNotification(title: nextTitle, body: "PizzaLab · \(recipe.name). Zaplanowany etap właśnie nadszedł.", at: deadline, identifier: "pizzalab.next-stage")
-        // Dynamic Island is reserved for short, hands-on dough preparation.
-        // Ball rest, fridge fermentation and final proof keep their notifications/alarms,
-        // but do not occupy Live Activity while the dough is simply resting.
+        // Keep Live Activity focused on the dough work and short counter stages.
+        // Ball rest, fridge fermentation and baking use notifications/alarms only.
         switch stage {
         case .autolyse, .mix, .benchStart:
             startOrUpdateLiveActivity(stage: stage, deadline: deadline, recipe: recipe, duration: duration)
@@ -160,17 +172,47 @@ final class PizzaLabNotifications: ObservableObject {
         activeActivity = Activity<PizzaLabActivityAttributes>.activities.first { $0.id == id }
     }
 
-    private func startOrUpdateLiveActivity(stage: DoughStage, deadline: Date, recipe: DoughRecipe, duration: TimeInterval) {
+    private func startOrUpdateLiveActivity(stage: DoughStage, deadline: Date?, recipe: DoughRecipe, duration: TimeInterval?) {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+
+        let showsTimer = deadline != nil && (duration ?? 0) > 0
+        let endDate = deadline ?? .now
+        let startDate = showsTimer ? endDate.addingTimeInterval(-(duration ?? 0)) : .now
+
+        let title: String
+        let detail: String
+        switch stage {
+        case .autolyse:
+            title = "Autoliza"
+            detail = "Mąka i woda · spokojny odpoczynek"
+        case .mix:
+            title = "Ciasto w dzieży"
+            detail = "Po mieszaniu · odpoczynek przed blatem"
+        case .benchStart:
+            title = "Odpoczynek na blacie"
+            detail = "Ciasto rozluźnia się przed dzieleniem"
+        case .benchEnd:
+            title = "Kulkowanie"
+            detail = recipe.style.isPanStyle
+                ? "Formowanie ciasta do kuwety lub blachy"
+                : "\(recipe.count) porcji · \(Int(recipe.ballWeight.rounded())) g każda"
+        default:
+            title = stage.short(for: recipe.style)
+            detail = recipe.name
+        }
+
         let state = PizzaLabActivityAttributes.ContentState(
-            stageTitle: stage.short(for: recipe.style),
-            stageDetail: "Następny etap · \(recipe.name)",
-            startDate: deadline.addingTimeInterval(-duration),
-            endDate: deadline,
+            stageID: stage.rawValue,
+            showsTimer: showsTimer,
+            stageTitle: title,
+            stageDetail: detail,
+            startDate: startDate,
+            endDate: endDate,
             progress: 0,
             batchName: recipe.name
         )
-        let content = ActivityContent(state: state, staleDate: deadline.addingTimeInterval(3600))
+        let staleDate = showsTimer ? endDate.addingTimeInterval(3600) : Date.now.addingTimeInterval(1800)
+        let content = ActivityContent(state: state, staleDate: staleDate)
         if let activity = activeActivity {
             Task { await activity.update(content) }
             return
@@ -181,7 +223,7 @@ final class PizzaLabNotifications: ObservableObject {
             activeActivity = activity
             UserDefaults.standard.set(activity.id, forKey: activityIDKey)
         } catch {
-            print("PizzaLab Live Activity failed: \(error.localizedDescription)")
+            print("PizzaLab Live Activity failed: \\(error.localizedDescription)")
         }
     }
 
