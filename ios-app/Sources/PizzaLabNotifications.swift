@@ -79,6 +79,8 @@ final class PizzaLabNotifications: ObservableObject {
         case .benchStart:
             duration = plan.benchMinutes * 60; nextTitle = "Koniec odpoczynku na blacie"
         case .ball:
+            duration = nil; nextTitle = "Kulkowanie"
+        case .ballRest:
             duration = plan.ballRoomHours * 3600; nextTitle = recipe.style.isPanStyle ? "Sprawdź ciasto w kuwecie" : "Sprawdź kulki"
         case .fridge:
             duration = plan.fridgeHours * 3600; nextTitle = "Wyjmij ciasto z lodówki"
@@ -101,7 +103,15 @@ final class PizzaLabNotifications: ObservableObject {
             return
         }
         scheduleLocalNotification(title: nextTitle, body: "PizzaLab · \(recipe.name). Zaplanowany etap właśnie nadszedł.", at: deadline, identifier: "pizzalab.next-stage")
-        startOrUpdateLiveActivity(stage: stage, deadline: deadline, recipe: recipe, duration: duration)
+        // Dynamic Island is reserved for short, hands-on dough preparation.
+        // Ball rest, fridge fermentation and final proof keep their notifications/alarms,
+        // but do not occupy Live Activity while the dough is simply resting.
+        switch stage {
+        case .autolyse, .mix, .benchStart:
+            startOrUpdateLiveActivity(stage: stage, deadline: deadline, recipe: recipe, duration: duration)
+        default:
+            endLiveActivity()
+        }
         #if canImport(AlarmKit)
         if #available(iOS 26.1, *), alarmKitAvailable {
             Task { await scheduleSystemAlarm(title: nextTitle, at: deadline) }
