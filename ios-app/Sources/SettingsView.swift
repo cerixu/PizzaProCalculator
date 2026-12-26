@@ -9,6 +9,7 @@ struct SettingsView: View {
     @State private var showingImporter = false
     @State private var showingResetConfirmation = false
     @State private var statusMessage: String?
+    @ObservedObject private var notifications = PizzaLabNotifications.shared
 
     var body: some View {
         NavigationStack {
@@ -40,6 +41,38 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
                     .padding(.horizontal, 13)
+                    .background(Palette.surface, in: RoundedRectangle(cornerRadius: Palette.corner, style: .continuous))
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("POWIADOMIENIA I ALARMY").sectionEyebrow()
+                        HStack(spacing: 8) {
+                            Image(systemName: notifications.permissionGranted ? "bell.badge.fill" : "bell.slash")
+                                .foregroundStyle(notifications.permissionGranted ? Palette.basil : Palette.gold)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(notifications.permissionGranted ? "Powiadomienia dozwolone" : "Powiadomienia wyłączone")
+                                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                    .foregroundStyle(Palette.text)
+                                Text(notifications.alarmKitAvailable ? "Powiadomienia i alarmy systemowe dostępne" : "Alarm systemowy wymaga zgody AlarmKit.")
+                                    .font(.system(size: 10, design: .rounded))
+                                    .foregroundStyle(Palette.secondary)
+                            }
+                            Spacer()
+                        }
+                        Button {
+                            Task {
+                                _ = await notifications.requestPermissions()
+                                notifications.refreshPermissions()
+                            }
+                        } label: {
+                            Label("Włącz powiadomienia i alarmy", systemImage: "alarm")
+                                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                .foregroundStyle(Palette.dough)
+                                .frame(maxWidth: .infinity, minHeight: 42)
+                                .background(Palette.raised, in: RoundedRectangle(cornerRadius: 12))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(13)
                     .background(Palette.surface, in: RoundedRectangle(cornerRadius: Palette.corner, style: .continuous))
 
                     VStack(alignment: .leading, spacing: 8) {
