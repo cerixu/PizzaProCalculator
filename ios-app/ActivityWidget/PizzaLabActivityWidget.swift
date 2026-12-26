@@ -133,11 +133,10 @@ struct PizzaLabActivityWidget: Widget {
     }
 }
 
-// MARK: - Animated dough illustrations
+// MARK: - Stage artwork and transitions
 
 private struct StageArtwork: View {
     let stage: String
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -154,19 +153,21 @@ private struct StageArtwork: View {
                 .stroke(Color.white.opacity(0.09), lineWidth: 1)
                 .padding(4)
 
-            TimelineView(.animation(minimumInterval: 1.0 / 12.0, paused: reduceMotion)) { timeline in
-                let t = timeline.date.timeIntervalSinceReferenceDate
+            Group {
                 switch stage {
                 case "benchEnd", "ball":
-                    BallingArtwork(phase: t)
+                    BallingArtwork()
                 case "benchStart":
-                    RestingDoughArtwork(phase: t)
+                    RestingDoughArtwork()
                 case "autolyse":
-                    AutolyseArtwork(phase: t)
+                    AutolyseArtwork()
                 default:
-                    MixingBowlArtwork(phase: t)
+                    MixingBowlArtwork()
                 }
             }
+            .id(stage)
+            .transition(.scale(scale: 0.68).combined(with: .opacity))
+            .animation(.spring(response: 0.58, dampingFraction: 0.72), value: stage)
             .padding(8)
         }
         .accessibilityLabel(accessibilityDescription)
@@ -174,17 +175,15 @@ private struct StageArtwork: View {
 
     private var accessibilityDescription: String {
         switch stage {
-        case "benchEnd", "ball": "Animacja formowania kulek z ciasta"
-        case "benchStart": "Animacja odpoczywającego ciasta"
-        case "autolyse": "Animacja łączenia mąki z wodą"
-        default: "Animacja ciasta obracającego się w dzieży"
+        case "benchEnd", "ball": "Ilustracja formowania kulek z ciasta"
+        case "benchStart": "Ilustracja odpoczywającego ciasta"
+        case "autolyse": "Ilustracja łączenia mąki z wodą"
+        default: "Ilustracja ciasta w dzieży"
         }
     }
 }
 
 private struct MixingBowlArtwork: View {
-    let phase: TimeInterval
-
     var body: some View {
         ZStack {
             Ellipse()
@@ -210,20 +209,19 @@ private struct MixingBowlArtwork: View {
                 .overlay(
                     Ellipse().stroke(Color(red: 1.0, green: 0.72, blue: 0.43).opacity(0.8), lineWidth: 1)
                 )
-                .rotationEffect(.degrees(sin(phase * 2.2) * 9))
-                .offset(y: -5 + sin(phase * 2.2) * 1.5)
+                .offset(y: -5)
 
             Ellipse()
                 .trim(from: 0.08, to: 0.77)
                 .stroke(Color(red: 1.0, green: 0.78, blue: 0.53), style: StrokeStyle(lineWidth: 2.8, lineCap: .round))
                 .frame(width: 25, height: 8)
-                .rotationEffect(.degrees(phase * 105))
+                .rotationEffect(.degrees(-18))
                 .offset(y: -5)
 
             Capsule()
-                .fill(Color.white.opacity(0.8))
+                .fill(Color.white.opacity(0.82))
                 .frame(width: 3.2, height: 29)
-                .rotationEffect(.degrees(13 + sin(phase * 2.2) * 16), anchor: .top)
+                .rotationEffect(.degrees(22), anchor: .top)
                 .offset(x: 2, y: -25)
 
             Circle()
@@ -235,8 +233,6 @@ private struct MixingBowlArtwork: View {
 }
 
 private struct BallingArtwork: View {
-    let phase: TimeInterval
-
     var body: some View {
         ZStack {
             Ellipse()
@@ -259,25 +255,24 @@ private struct BallingArtwork: View {
                 )
                 .overlay(
                     Ellipse()
-                        .stroke(Color.white.opacity(0.32), lineWidth: 1.3)
+                        .stroke(Color.white.opacity(0.34), lineWidth: 1.3)
                         .frame(width: 12, height: 6)
                         .offset(x: -7, y: -10)
                 )
-                .rotationEffect(.degrees(phase * 22))
-                .offset(y: 5 + abs(sin(phase * 2.0)) * 1.4)
+                .offset(y: 5)
                 .shadow(color: Color.orange.opacity(0.25), radius: 5, y: 3)
 
             PalmStroke()
                 .stroke(Color(red: 1.0, green: 0.77, blue: 0.57), style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round))
                 .frame(width: 27, height: 26)
-                .rotationEffect(.degrees(-18 + sin(phase * 2.0) * 7))
+                .rotationEffect(.degrees(-18))
                 .offset(x: -19, y: 6)
 
             PalmStroke()
                 .stroke(Color(red: 1.0, green: 0.77, blue: 0.57), style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round))
                 .frame(width: 27, height: 26)
                 .scaleEffect(x: -1, y: 1)
-                .rotationEffect(.degrees(18 - sin(phase * 2.0) * 7))
+                .rotationEffect(.degrees(18))
                 .offset(x: 19, y: 6)
 
             Circle()
@@ -301,21 +296,17 @@ private struct PalmStroke: Shape {
 }
 
 private struct RestingDoughArtwork: View {
-    let phase: TimeInterval
-
     var body: some View {
         ZStack {
             ForEach(0..<2, id: \.self) { index in
                 Circle()
                     .stroke(Color.orange.opacity(0.18 - Double(index) * 0.05), lineWidth: 1)
                     .frame(width: CGFloat(43 + index * 13), height: CGFloat(43 + index * 13))
-                    .scaleEffect(0.95 + 0.05 * sin(phase * 1.35 - Double(index) * 0.65))
             }
             Ellipse()
                 .fill(Color(red: 0.83, green: 0.55, blue: 0.32))
                 .frame(width: 43, height: 27)
                 .overlay(Ellipse().stroke(Color.orange.opacity(0.65), lineWidth: 1))
-                .scaleEffect(x: 1 + 0.025 * sin(phase), y: 1 + 0.06 * sin(phase))
                 .offset(y: 7)
             Circle()
                 .fill(Color.white.opacity(0.38))
@@ -326,8 +317,6 @@ private struct RestingDoughArtwork: View {
 }
 
 private struct AutolyseArtwork: View {
-    let phase: TimeInterval
-
     var body: some View {
         ZStack {
             Ellipse()
@@ -346,10 +335,7 @@ private struct AutolyseArtwork: View {
                 Circle()
                     .fill(Color(red: 1.0, green: 0.83, blue: 0.61).opacity(0.8))
                     .frame(width: 3, height: 3)
-                    .offset(
-                        x: cos(phase * 0.8 + Double(index) * 1.57) * 15,
-                        y: sin(phase * 0.8 + Double(index) * 1.57) * 7
-                    )
+                    .offset(x: CGFloat([-15, 15, -12, 12][index]), y: CGFloat([-9, -5, 6, 9][index]))
             }
         }
     }
@@ -393,5 +379,6 @@ private struct StageGlyph: View {
             }
         }
         .font(.system(size: 15, weight: .semibold))
+        .symbolEffect(.bounce, value: stage)
     }
 }
