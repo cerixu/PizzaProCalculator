@@ -83,6 +83,34 @@ final class FermentationModelTests: XCTestCase {
         XCTAssertEqual(store.forecastPoints[1].hour, 0.25, accuracy: 0.0001)
     }
 
+    @MainActor func testPeakThresholdUsesFlourStrengthAndHydration() {
+        let store = DoughStore()
+        store.recipe.flourID = "caputo-pizzeria"
+        store.recipe.hydration = 62
+        let standardThreshold = store.peakLoad
+
+        store.recipe.flourID = "caputo-saccorosso"
+        XCTAssertGreaterThan(store.peakLoad, standardThreshold)
+
+        store.recipe.hydration = 78
+        XCTAssertLessThan(store.peakLoad, standardThreshold)
+    }
+
+    @MainActor func testFermentationActivityStopsAtRecordedBake() {
+        let store = makeStore(leavenPercent: 0.65, fridgeTemperature: 4)
+        let mixDate = Date.now.addingTimeInterval(-24 * 3600)
+        let bakeDate = mixDate.addingTimeInterval(12 * 3600)
+        store.events = [
+            DoughEvent(stage: .mix, date: mixDate, doughTemp: 23, environmentTemp: 21),
+            DoughEvent(stage: .fridge, date: mixDate.addingTimeInterval(2 * 3600), doughTemp: 21, environmentTemp: 4),
+            DoughEvent(stage: .bake, date: bakeDate, doughTemp: 18, environmentTemp: 230)
+        ]
+
+        let loadAtBake = store.currentLoadAt(hour: 12)
+        XCTAssertEqual(store.currentLoad, loadAtBake, accuracy: 0.0001)
+        XCTAssertEqual(store.projectedLoadAt(hour: 72), loadAtBake, accuracy: 0.0001)
+    }
+
     @MainActor func testMeasurementDoesNotReplaceTheLastProcessStage() {
         let store = makeStore(leavenPercent: 0.65, fridgeTemperature: 4)
         let measurement = DoughEvent(
