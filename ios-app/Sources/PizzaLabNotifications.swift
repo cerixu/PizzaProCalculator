@@ -211,7 +211,7 @@ final class PizzaLabNotifications: ObservableObject {
             progress: 0,
             batchName: recipe.name
         )
-        let staleDate = showsTimer ? endDate.addingTimeInterval(3600) : Date.now.addingTimeInterval(1800)
+        let staleDate = showsTimer ? endDate.addingTimeInterval(3600) : Date.now.addingTimeInterval(7200)
         let content = ActivityContent(state: state, staleDate: staleDate)
         if let activity = activeActivity {
             Task { await activity.update(content) }
@@ -223,7 +223,7 @@ final class PizzaLabNotifications: ObservableObject {
             activeActivity = activity
             UserDefaults.standard.set(activity.id, forKey: activityIDKey)
         } catch {
-            print("PizzaLab Live Activity failed: \\(error.localizedDescription)")
+            print("PizzaLab Live Activity failed: \(error.localizedDescription)")
         }
     }
 
