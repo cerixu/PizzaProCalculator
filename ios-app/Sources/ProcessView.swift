@@ -63,16 +63,16 @@ struct ProcessView: View {
             refreshDate = .now
         }
         .onChange(of: store.events) { _, events in
-            PizzaLabNotifications.shared.syncWithBatch(events: events, plan: store.plan, recipe: store.recipe)
+            syncNotifications(events: events, plan: store.plan, recipe: store.recipe)
         }
         .onChange(of: store.plan) { _, plan in
-            PizzaLabNotifications.shared.syncWithBatch(events: store.events, plan: plan, recipe: store.recipe)
+            syncNotifications(events: store.events, plan: plan, recipe: store.recipe)
         }
         .onChange(of: store.recipe) { _, recipe in
-            PizzaLabNotifications.shared.syncWithBatch(events: store.events, plan: store.plan, recipe: recipe)
+            syncNotifications(events: store.events, plan: store.plan, recipe: recipe)
         }
         .onAppear {
-            PizzaLabNotifications.shared.syncWithBatch(events: store.events, plan: store.plan, recipe: store.recipe)
+            syncNotifications(events: store.events, plan: store.plan, recipe: store.recipe)
         }
         .sheet(isPresented: $showingTimerSheet) {
             TimerAlarmSheet()
@@ -530,6 +530,20 @@ struct ProcessView: View {
         }
         .padding(.horizontal, 2)
         .padding(.bottom, 8)
+    }
+
+    private func syncNotifications(events: [DoughEvent], plan: FermentationPlan, recipe: DoughRecipe) {
+        let manager = PizzaLabNotifications.shared
+        guard events.contains(where: { $0.stage != .measurement }) else {
+            manager.syncWithBatch(events: events, plan: plan, recipe: recipe)
+            return
+        }
+        Task {
+            if !manager.permissionGranted {
+                _ = await manager.requestPermissions()
+            }
+            manager.syncWithBatch(events: events, plan: plan, recipe: recipe)
+        }
     }
 
     private func openEvent(_ stage: DoughStage) {
