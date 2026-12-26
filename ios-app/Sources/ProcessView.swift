@@ -307,7 +307,7 @@ struct ProcessView: View {
                         let hour = max(0, event.date.timeIntervalSince(mix.date) / 3600)
                         PointMark(
                             x: .value("Etap zapisany", hour),
-                            y: .value("Fermentacja przy etapie", min(22, store.currentLoadAt(hour: hour)))
+                            y: .value("Fermentacja przy etapie", min(chartTop, store.currentLoadAt(hour: hour)))
                         )
                         .symbolSize(event.stage == .measurement ? 28 : 48)
                         .foregroundStyle(event.stage == .measurement ? Palette.gold : Palette.basil)
